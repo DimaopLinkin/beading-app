@@ -2,6 +2,7 @@
 # Сборка и запуск «Канители» одной командой: стрелками выбираете действие и платформу.
 #   scripts/kanitel.sh                 — интерактивно
 #   scripts/kanitel.sh build macos     — без меню (build|run, ios|macos; для run ios спросит устройство)
+#   scripts/kanitel.sh release         — выпуск обновления для Mac (Sparkle): сборка + zip + подпись + appcast.xml (см. docs/release.md)
 # Всегда --release (macOS только arm64). Результат сборки копируется в artifacts/ (в git не попадает):
 #   artifacts/beading-v<версия из pubspec>.app  (macOS, ad-hoc подпись) + .dmg для передачи на другой Mac
 #   artifacts/beading-v<версия из pubspec>.ipa  (iPhone)
@@ -43,6 +44,22 @@ menu() {
 die() { echo "Ошибка: $*" >&2; exit 1; }
 command -v flutter >/dev/null || die 'flutter не найден в PATH'
 
+# --bump: перед сборкой поднять номер сборки (число после «+» в pubspec), закоммитить и запушить в текущую ветку.
+# Номер сборки (CFBundleVersion) один на версию приложения и растёт только так; Sparkle сравнивает именно его.
+BUMP=0; ARGS=()
+for a in "$@"; do if [ "$a" = --bump ]; then BUMP=1; else ARGS+=("$a"); fi; done
+set -- ${ARGS[@]+"${ARGS[@]}"}
+if [ "$BUMP" = 1 ]; then
+  [ -z "$(git status --porcelain)" ] || die '--bump: в рабочей копии есть несохранённые правки, сначала закоммитьте их'
+  CUR=$(sed -n 's/^version:[[:space:]]*[^+]*+\([0-9][0-9]*\)[[:space:]]*$/\1/p' pubspec.yaml | head -1)
+  [ -n "$CUR" ] || die '--bump: в pubspec.yaml нет версии вида X.Y.Z+N'
+  sed -i.bak -E "s/^(version:[[:space:]]*[^+]*\+)[0-9]+/\1$((CUR + 1))/" pubspec.yaml && rm -f pubspec.yaml.bak
+  git add pubspec.yaml
+  git commit -q -m "Номер сборки $((CUR + 1))"
+  git push -q -u origin HEAD
+  echo "✓ Номер сборки: $((CUR + 1)) (закоммичен и запушен в $(git rev-parse --abbrev-ref HEAD))"
+fi
+
 VERSION=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -1 | tr -d '[:space:]')
 [ -n "$VERSION" ] || die 'не нашёл version в pubspec.yaml'
 SUFFIX="beading-v$VERSION"
@@ -52,11 +69,15 @@ if [ -z "$ACTION" ]; then
   menu 'Что делаем? (↑↓ выбрать, Enter подтвердить, q выйти)' 'Запустить (run)' 'Собрать (build)'
   case $MENU_CHOICE in 0) ACTION=run ;; *) ACTION=build ;; esac
 fi
-if [ -z "$PLATFORM" ]; then
+if [ -z "$PLATFORM" ] && [ "$ACTION" != release ]; then
   menu 'Платформа' 'iPhone' 'Mac (macOS)'
   case $MENU_CHOICE in 0) PLATFORM=ios ;; *) PLATFORM=macos ;; esac
 fi
-case $ACTION in run | build) ;; *) die "действие: build или run, а не '$ACTION'" ;; esac
+case $ACTION in run | build | release) ;; *) die "действие: build, run или release, а не '$ACTION'" ;; esac
+if [ "$ACTION" = release ]; then
+  [ -z "$PLATFORM" ] || [ "$PLATFORM" = macos ] || die 'release бывает только для macos'
+  PLATFORM=macos
+fi
 case $PLATFORM in ios | macos) ;; *) die "платформа: ios или macos, а не '$PLATFORM'" ;; esac
 
 # Параметры сборки: Supabase из gitignored-файла, без него сборка работает без синхронизации.
@@ -108,11 +129,44 @@ if [ "$PLATFORM" = macos ]; then
   # Версия внутри собранного .app должна совпасть с pubspec, иначе упаковали не то.
   BUILT=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$OUT/Contents/Info.plist")
   [ "$BUILT" = "${VERSION%%+*}" ] || die "в .app версия $BUILT, а в pubspec ${VERSION%%+*}"
+  # Публичный ключ подписи обновлений (Sparkle, EdDSA) лежит в связке ключей Mac. В git его нет: подставляем в Info.plist
+  # собранного .app. Без ключа приложение соберётся, но обновляться само не сможет.
+  sparkle_tool() {  # sparkle_tool <имя> — путь к утилите из пакета Sparkle (после первой сборки лежит в macos/Pods/Sparkle/bin)
+    local d
+    for d in "${SPARKLE_BIN:-}" macos/Pods/Sparkle/bin; do
+      if [ -n "$d" ] && [ -x "$d/$1" ]; then echo "$d/$1"; return 0; fi
+    done
+    return 1
+  }
+  ED_KEY=''
+  if GEN=$(sparkle_tool generate_keys); then ED_KEY=$("$GEN" -p 2>/dev/null || true); fi
+  if [ -n "$ED_KEY" ]; then
+    /usr/libexec/PlistBuddy -c "Delete :SUPublicEDKey" "$OUT/Contents/Info.plist" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Add :SUPublicEDKey string $ED_KEY" "$OUT/Contents/Info.plist"
+    echo '✓ Ключ обновлений (SUPublicEDKey) добавлен в Info.plist'
+  elif [ "$ACTION" = release ]; then
+    die 'нет ключа подписи обновлений: один раз выполните generate_keys (docs/release.md, «Обновления Sparkle»)'
+  else
+    echo '⚠ Ключ обновлений не найден: эта сборка не сможет обновляться сама (docs/release.md, «Обновления Sparkle»)' >&2
+  fi
+  BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$OUT/Contents/Info.plist")
+  [ "$BUILD_NUMBER" = "${VERSION#*+}" ] || die "в .app номер сборки $BUILD_NUMBER, а в pubspec ${VERSION#*+}"
+  # Номер 1 был у версии 0.7.0 (без Sparkle): обновление найдётся, только если номер выше. Поднимайте --bump.
+  if [ "$ACTION" = release ] && [ "$BUILD_NUMBER" -le 1 ]; then die 'номер сборки должен быть больше 1: scripts/kanitel.sh release --bump'; fi
+  if [ "$ACTION" = release ] && [ -n "$(git status --porcelain)" ]; then
+    die 'в рабочей копии есть несохранённые правки: релиз собирайте с чистого коммита, на который ставится тег'
+  fi
   # Переподписываем ad-hoc: сборка с рабочей командой Apple Development запускается только на Mac,
   # внесённых в эту команду, на другом Mac (у Насти) значок перечёркнут. Ad-hoc подпись работает на любом
   # Apple Silicon Mac после снятия карантина. Сессия Supabase лежит в обычной связке, ей команда не нужна.
   rm -f "$OUT/Contents/embedded.provisionprofile"
-  codesign --force --deep --options runtime --timestamp=none \
+  # Вложенный код подписываем изнутри наружу и без прав приложения: у служб Sparkle (XPC) свои права, а общий
+  # --deep раздал бы им песочницу приложения и сломал установку обновлений.
+  while IFS= read -r nested; do
+    codesign --force --sign - --timestamp=none --preserve-metadata=identifier,entitlements,flags "$nested"
+  done < <(find "$OUT/Contents" -depth \( \( -type d \( -name '*.xpc' -o -name '*.app' -o -name '*.framework' \) \) \
+    -o \( -type f \( -name Autoupdate -o -name '*.dylib' \) \) \))
+  codesign --force --options runtime --timestamp=none \
     --entitlements macos/Runner/Release.entitlements --sign - "$OUT"
   codesign --verify --deep --strict "$OUT" || die 'ad-hoc подпись не прошла проверку'
   # Образ диска, а не zip: мессенджеры и облака при распаковке zip теряют право на запуск и ломают подпись.
@@ -143,6 +197,41 @@ README
   echo "✓ Версия в dmg: $IN_DMG"
   echo "→ Для другого Mac передайте $DMG: открыть, перетащить приложение на Applications, затем команду из README.txt в образе"
   echo "  (xattr -dr com.apple.quarantine /Applications/$SUFFIX.app)"
+
+  if [ "$ACTION" = release ]; then
+    # Обновление для Sparkle: zip приложения (ditto сохраняет права на запуск), его подпись и appcast.xml с одной записью.
+    # Лента лежит в GitHub Release как appcast.xml, SUFeedURL в Info.plist ведёт на releases/latest/download/appcast.xml.
+    SIGN=$(sparkle_tool sign_update) || die 'не нашёл sign_update (macos/Pods/Sparkle/bin или $SPARKLE_BIN)'
+    TAG="v${VERSION%%+*}"
+    REMOTE=$(git remote get-url origin | sed -E 's#^(git@github\.com:|https://github\.com/)##; s#\.git$##')
+    UPD_DIR="$ARTIFACTS/release-$TAG"
+    rm -rf "$UPD_DIR"; mkdir -p "$UPD_DIR/stage"
+    ZIP_NAME="$SUFFIX-macos.zip"
+    ditto "$OUT" "$UPD_DIR/stage/beading.app"
+    ditto -c -k --sequesterRsrc --keepParent "$UPD_DIR/stage/beading.app" "$UPD_DIR/$ZIP_NAME"
+    rm -rf "$UPD_DIR/stage"
+    SIGNATURE=$("$SIGN" "$UPD_DIR/$ZIP_NAME") || die 'sign_update не сработал (ключ в связке ключей?)'
+    cat > "$UPD_DIR/appcast.xml" <<APPCAST
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Канитель</title>
+    <item>
+      <title>Версия ${VERSION%%+*}</title>
+      <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
+      <sparkle:version>$BUILD_NUMBER</sparkle:version>
+      <sparkle:shortVersionString>${VERSION%%+*}</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/$REMOTE/releases/tag/$TAG</sparkle:fullReleaseNotesLink>
+      <enclosure url="https://github.com/$REMOTE/releases/download/$TAG/$ZIP_NAME" type="application/octet-stream" $SIGNATURE/>
+    </item>
+  </channel>
+</rss>
+APPCAST
+    cp "$DMG" "$UPD_DIR/"
+    echo "✓ Для обновлений: $UPD_DIR/{$ZIP_NAME,appcast.xml,$(basename "$DMG")}"
+    echo "  Дальше (релиз $TAG с заметками уже создан в GitHub): gh release upload $TAG $UPD_DIR/$ZIP_NAME $UPD_DIR/appcast.xml $UPD_DIR/$(basename "$DMG") --clobber"
+  fi
 else
   flutter build ios --release ${DEFINES[@]+"${DEFINES[@]}"}
   APP=build/ios/iphoneos/Runner.app
