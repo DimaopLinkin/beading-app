@@ -16,6 +16,10 @@
 - ADR-0010. Sparkle 2 через плагин `auto_updater`, лента `appcast.xml` в GitHub Release, подпись EdDSA (приватный ключ в связке ключей Mac, публичный подставляет `scripts/kanitel.sh`). Песочница: `SUEnableInstallerLauncherService` и исключения mach-lookup в entitlements. (T106)
 - `scripts/kanitel.sh release` собирает zip, подписывает и пишет `appcast.xml`. Вложенный код подписывается изнутри наружу без `--deep`. Номер сборки лежит в pubspec (`+N`); `scripts/kanitel.sh ... --bump` поднимает его, коммитит и пушит в текущую ветку. (T106)
 
+### Внутреннее
+
+- docs/changelog.md: правила тега и GitHub Release (формат v0.2.0–v0.7.0, с 0.8.0 их делает Claude). (T107)
+
 ## [0.7.0] — 2026-12-01
 
 ### Добавлено
