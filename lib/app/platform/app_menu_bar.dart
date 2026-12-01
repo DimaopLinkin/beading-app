@@ -4,11 +4,14 @@ import 'package:flutter/widgets.dart';
 
 /// Обработчики пунктов меню. `null` — пункт неактивен (экран, где действие не нужно, его не задаёт).
 class AppMenuActions {
-  const AppMenuActions({this.onUndo, this.onRedo, this.onPreferences});
+  const AppMenuActions({this.onUndo, this.onRedo, this.onPreferences, this.onCheckForUpdates});
 
   final VoidCallback? onUndo;
   final VoidCallback? onRedo;
   final VoidCallback? onPreferences;
+
+  /// `null` — пункт «Проверить обновления…» не показывается (обновления есть только в macOS-сборке со Sparkle).
+  final VoidCallback? onCheckForUpdates;
 }
 
 /// Нативная строка меню macOS (ADR-0001): меню приложения (О программе, «Настройки…» ⌘,, Скрыть, Выйти ⌘Q),
@@ -24,6 +27,7 @@ class AppMenuBar extends StatelessWidget {
     this.appLabel = 'Канитель',
     this.editLabel = 'Правка',
     this.preferencesLabel = 'Настройки…',
+    this.checkForUpdatesLabel = 'Проверить обновления…',
     super.key,
   });
 
@@ -35,6 +39,7 @@ class AppMenuBar extends StatelessWidget {
   final String appLabel;
   final String editLabel;
   final String preferencesLabel;
+  final String checkForUpdatesLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +52,12 @@ class AppMenuBar extends StatelessWidget {
           label: appLabel,
           menus: <PlatformMenuItem>[
             const PlatformProvidedMenuItem(type: PlatformProvidedMenuItemType.about),
+            if (actions.onCheckForUpdates != null)
+              PlatformMenuItemGroup(
+                members: <PlatformMenuItem>[
+                  PlatformMenuItem(label: checkForUpdatesLabel, onSelected: actions.onCheckForUpdates),
+                ],
+              ),
             PlatformMenuItemGroup(
               members: <PlatformMenuItem>[
                 PlatformMenuItem(
