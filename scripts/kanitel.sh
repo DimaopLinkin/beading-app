@@ -44,6 +44,22 @@ menu() {
 die() { echo "Ошибка: $*" >&2; exit 1; }
 command -v flutter >/dev/null || die 'flutter не найден в PATH'
 
+# --bump: перед сборкой поднять номер сборки (число после «+» в pubspec), закоммитить и запушить в текущую ветку.
+# Номер сборки (CFBundleVersion) один на версию приложения и растёт только так; Sparkle сравнивает именно его.
+BUMP=0; ARGS=()
+for a in "$@"; do if [ "$a" = --bump ]; then BUMP=1; else ARGS+=("$a"); fi; done
+set -- ${ARGS[@]+"${ARGS[@]}"}
+if [ "$BUMP" = 1 ]; then
+  [ -z "$(git status --porcelain)" ] || die '--bump: в рабочей копии есть несохранённые правки, сначала закоммитьте их'
+  CUR=$(sed -n 's/^version:[[:space:]]*[^+]*+\([0-9][0-9]*\)[[:space:]]*$/\1/p' pubspec.yaml | head -1)
+  [ -n "$CUR" ] || die '--bump: в pubspec.yaml нет версии вида X.Y.Z+N'
+  sed -i.bak -E "s/^(version:[[:space:]]*[^+]*\+)[0-9]+/\1$((CUR + 1))/" pubspec.yaml && rm -f pubspec.yaml.bak
+  git add pubspec.yaml
+  git commit -q -m "Номер сборки $((CUR + 1))"
+  git push -q -u origin HEAD
+  echo "✓ Номер сборки: $((CUR + 1)) (закоммичен и запушен в $(git rev-parse --abbrev-ref HEAD))"
+fi
+
 VERSION=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -1 | tr -d '[:space:]')
 [ -n "$VERSION" ] || die 'не нашёл version в pubspec.yaml'
 SUFFIX="beading-v$VERSION"
@@ -76,12 +92,6 @@ fi
 GIT_SHA=$(git rev-parse --short=10 HEAD 2>/dev/null || true)
 if [ -n "$GIT_SHA" ] && [ -n "$(git status --porcelain 2>/dev/null)" ]; then GIT_SHA="$GIT_SHA+dirty"; fi
 [ -z "$GIT_SHA" ] || DEFINES+=(--dart-define=GIT_SHA="$GIT_SHA")
-
-# Номер сборки (CFBundleVersion) = число коммитов в истории: растёт с каждым новым коммитом, воспроизводим.
-# Sparkle сравнивает именно его, поэтому число после «+» в pubspec игнорируется. Нужна полная история (не shallow-клон).
-BUILD_NUMBER=$(git rev-list --count HEAD 2>/dev/null || true)
-{ [ -n "$BUILD_NUMBER" ] && [ "$BUILD_NUMBER" -gt 1 ]; } || die 'не удалось посчитать номер сборки (git rev-list --count HEAD): нужен полный клон'
-DEFINES+=(--build-number="$BUILD_NUMBER")
 
 # Кодогенерация drift (в git не лежит): нужна после чистого клона.
 if ! ls lib/data/db/*.g.dart >/dev/null 2>&1 && ! find lib/data/db -name '*.g.dart' 2>/dev/null | grep -q .; then
@@ -139,8 +149,10 @@ if [ "$PLATFORM" = macos ]; then
   else
     echo '⚠ Ключ обновлений не найден: эта сборка не сможет обновляться сама (docs/release.md, «Обновления Sparkle»)' >&2
   fi
-  BUILT_NUMBER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$OUT/Contents/Info.plist")
-  [ "$BUILT_NUMBER" = "$BUILD_NUMBER" ] || die "в .app номер сборки $BUILT_NUMBER, а должен быть $BUILD_NUMBER"
+  BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$OUT/Contents/Info.plist")
+  [ "$BUILD_NUMBER" = "${VERSION#*+}" ] || die "в .app номер сборки $BUILD_NUMBER, а в pubspec ${VERSION#*+}"
+  # Номер 1 был у версии 0.7.0 (без Sparkle): обновление найдётся, только если номер выше. Поднимайте --bump.
+  if [ "$ACTION" = release ] && [ "$BUILD_NUMBER" -le 1 ]; then die 'номер сборки должен быть больше 1: scripts/kanitel.sh release --bump'; fi
   if [ "$ACTION" = release ] && [ -n "$(git status --porcelain)" ]; then
     die 'в рабочей копии есть несохранённые правки: релиз собирайте с чистого коммита, на который ставится тег'
   fi
