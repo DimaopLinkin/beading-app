@@ -216,7 +216,7 @@ README
 APPCAST
     cp "$DMG" "$UPD_DIR/"
     echo "✓ Для обновлений: $UPD_DIR/{$ZIP_NAME,appcast.xml,$(basename "$DMG")}"
-    echo "  Дальше (после merge релиза и тега $TAG): gh release create $TAG $UPD_DIR/$ZIP_NAME $UPD_DIR/appcast.xml $UPD_DIR/$(basename "$DMG") --notes-file docs/release-notes/${VERSION%%+*}.md"
+    echo "  Дальше (релиз $TAG с заметками уже создан в GitHub): gh release upload $TAG $UPD_DIR/$ZIP_NAME $UPD_DIR/appcast.xml $UPD_DIR/$(basename "$DMG") --clobber"
   fi
 else
   flutter build ios --release ${DEFINES[@]+"${DEFINES[@]}"}
