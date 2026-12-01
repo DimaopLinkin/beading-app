@@ -34,12 +34,12 @@ cp config/supabase.example.json config/supabase.json   # вписать URL и s
 2. Один раз собрать приложение (`scripts/kanitel.sh build macos`): Flutter создаст `macos/Podfile` и скачает Sparkle в `macos/Pods/Sparkle/`.
 3. `macos/Pods/Sparkle/bin/generate_keys`. Команда создаст пару ключей, приватный сохранит в связке ключей (macOS спросит доступ), публичный напечатает. Ничего никуда вставлять не надо: скрипт читает публичный ключ сам (`generate_keys -p`). Не запускайте `generate_keys` второй раз и сделайте резервную копию ключа: `macos/Pods/Sparkle/bin/generate_keys -x ~/kanitel-sparkle-key` (файл хранить вне репозитория, в менеджере паролей). Потеряете ключ, и уже установленные копии перестанут принимать обновления.
 
-**Выпуск версии** (после merge релиза в main тег `vX.Y.Z` и GitHub Release с заметками создаёт Claude; в pubspec версия вида `0.8.0+800`)
+**Выпуск версии** (после merge релиза в main тег `vX.Y.Z` и GitHub Release с заметками создаёт Claude; номер сборки скрипт считает сам: число коммитов, `git rev-list --count HEAD`)
 ```bash
 scripts/kanitel.sh release
 gh release upload v0.8.0 artifacts/release-v0.8.0/beading-v0.8.0-macos.zip artifacts/release-v0.8.0/appcast.xml artifacts/release-v0.8.0/beading-v0.8.0.dmg --clobber
 ```
-Скрипт проверит номер сборки, подставит публичный ключ, подпишет `.app` ad-hoc, сделает zip и dmg и напишет `appcast.xml`. Приложение смотрит ленту по адресу `releases/latest/download/appcast.xml` (последний не черновой и не pre-release релиз).
+Скрипт посчитает номер сборки (нужна чистая рабочая копия на коммите релиза), подставит публичный ключ, подпишет `.app` ad-hoc, сделает zip и dmg и напишет `appcast.xml`. Приложение смотрит ленту по адресу `releases/latest/download/appcast.xml` (последний не черновой и не pre-release релиз).
 
 **Проверка:** поставить предыдущую версию, выпустить следующую, в приложении «Канитель» → «Проверить обновления…» должно появиться окно с кнопкой «Установить обновление».
 

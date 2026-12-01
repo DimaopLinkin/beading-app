@@ -77,6 +77,12 @@ GIT_SHA=$(git rev-parse --short=10 HEAD 2>/dev/null || true)
 if [ -n "$GIT_SHA" ] && [ -n "$(git status --porcelain 2>/dev/null)" ]; then GIT_SHA="$GIT_SHA+dirty"; fi
 [ -z "$GIT_SHA" ] || DEFINES+=(--dart-define=GIT_SHA="$GIT_SHA")
 
+# Номер сборки (CFBundleVersion) = число коммитов в истории: растёт с каждым новым коммитом, воспроизводим.
+# Sparkle сравнивает именно его, поэтому число после «+» в pubspec игнорируется. Нужна полная история (не shallow-клон).
+BUILD_NUMBER=$(git rev-list --count HEAD 2>/dev/null || true)
+{ [ -n "$BUILD_NUMBER" ] && [ "$BUILD_NUMBER" -gt 1 ]; } || die 'не удалось посчитать номер сборки (git rev-list --count HEAD): нужен полный клон'
+DEFINES+=(--build-number="$BUILD_NUMBER")
+
 # Кодогенерация drift (в git не лежит): нужна после чистого клона.
 if ! ls lib/data/db/*.g.dart >/dev/null 2>&1 && ! find lib/data/db -name '*.g.dart' 2>/dev/null | grep -q .; then
   echo '→ Первый запуск: scripts/setup.sh'
@@ -133,14 +139,10 @@ if [ "$PLATFORM" = macos ]; then
   else
     echo '⚠ Ключ обновлений не найден: эта сборка не сможет обновляться сама (docs/release.md, «Обновления Sparkle»)' >&2
   fi
-  # Sparkle сравнивает CFBundleVersion: она должна расти с каждой версией, иначе обновление «не найдётся».
-  # Правило: major*10000 + minor*100 + patch (0.8.0 → 800), в pubspec: 0.8.0+800.
-  IFS=. read -r V_MAJOR V_MINOR V_PATCH <<<"${VERSION%%+*}"
-  EXPECTED_BUILD=$((10#$V_MAJOR * 10000 + 10#$V_MINOR * 100 + 10#${V_PATCH%%-*}))
   BUILT_NUMBER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$OUT/Contents/Info.plist")
-  if [ "$BUILT_NUMBER" != "$EXPECTED_BUILD" ]; then
-    MSG="номер сборки $BUILT_NUMBER, а для Sparkle нужен $EXPECTED_BUILD: в pubspec.yaml version: ${VERSION%%+*}+$EXPECTED_BUILD"
-    if [ "$ACTION" = release ]; then die "$MSG"; else echo "⚠ $MSG" >&2; fi
+  [ "$BUILT_NUMBER" = "$BUILD_NUMBER" ] || die "в .app номер сборки $BUILT_NUMBER, а должен быть $BUILD_NUMBER"
+  if [ "$ACTION" = release ] && [ -n "$(git status --porcelain)" ]; then
+    die 'в рабочей копии есть несохранённые правки: релиз собирайте с чистого коммита, на который ставится тег'
   fi
   # Переподписываем ad-hoc: сборка с рабочей командой Apple Development запускается только на Mac,
   # внесённых в эту команду, на другом Mac (у Насти) значок перечёркнут. Ad-hoc подпись работает на любом
@@ -205,7 +207,7 @@ README
     <item>
       <title>Версия ${VERSION%%+*}</title>
       <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
-      <sparkle:version>$EXPECTED_BUILD</sparkle:version>
+      <sparkle:version>$BUILD_NUMBER</sparkle:version>
       <sparkle:shortVersionString>${VERSION%%+*}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/$REMOTE/releases/tag/$TAG</sparkle:fullReleaseNotesLink>
