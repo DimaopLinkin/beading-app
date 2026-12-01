@@ -143,6 +143,53 @@ class AppLocalizationsRu extends AppLocalizations {
   String get projectEditInGenerator => 'Изменить в генераторе';
 
   @override
+  String get projectGenerationInfo => 'Сведения о генерации';
+
+  @override
+  String get generationInfoNone =>
+      'О создании этой схемы ничего не записано: она сделана не в генераторе или до того, как приложение стало запоминать версию.';
+
+  @override
+  String get generationInfoUnknownVersion =>
+      'Схема создана до того, как приложение стало запоминать версию генератора. Параметры сохранены, их можно открыть через «Изменить в генераторе».';
+
+  @override
+  String generationInfoApp(String value) {
+    return 'Приложение: $value';
+  }
+
+  @override
+  String generationInfoCommit(String value) {
+    return 'Сборка: $value';
+  }
+
+  @override
+  String generationInfoAlgo(int value) {
+    return 'Версия генератора: $value';
+  }
+
+  @override
+  String generationInfoConfig(String value) {
+    return 'Параметры: $value';
+  }
+
+  @override
+  String generationInfoPhoto(String value) {
+    return 'Фото: $value';
+  }
+
+  @override
+  String generationInfoSummary(int columns, String rows, int colors) {
+    return 'Размер $columns × $rows, цветов до $colors';
+  }
+
+  @override
+  String get generationInfoNote => 'Так схема была создана. Правки руками после этого здесь не видны.';
+
+  @override
+  String get generationInfoRowsAuto => 'по фото';
+
+  @override
   String get ok => 'Понятно';
 
   @override
@@ -1475,7 +1522,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get imageWizardOpening => 'Открываю картинку…';
 
   @override
-  String get imageWizardRotate => 'Повернуть';
+  String get imageWizardRotateLeft => 'Повернуть влево';
+
+  @override
+  String get imageWizardRotateRight => 'Повернуть вправо';
 
   @override
   String get imageWizardCrop => 'Обрезка…';
@@ -1493,16 +1543,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get imageWizardLookRealistic => 'Как будет';
 
   @override
-  String get imageWizardFullPreviewOpen => 'Во весь экран';
+  String get imageWizardFullPreviewBack => 'Параметры';
+
+  @override
+  String get imageWizardFullPreviewHint => 'Щипком меняйте масштаб, пальцем двигайте схему';
 
   @override
   String get imageWizardFullPreviewTitle => 'Предпросмотр';
 
   @override
-  String get imageWizardFullPreviewBack => 'Параметры';
-
-  @override
-  String get imageWizardFullPreviewHint => 'Щипком меняйте масштаб, пальцем двигайте схему';
+  String get imageWizardFullPreviewOpen => 'Во весь экран';
 
   @override
   String get imageWizardCompareHint => 'Удерживайте схему, чтобы увидеть исходную картинку';
@@ -2030,13 +2080,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get imageWizardName => 'Название';
 
   @override
-  String get imageWizardSave => 'Сохранить схему';
+  String get imageWizardSave => 'Сохранить';
+
+  @override
+  String get imageWizardToolBase => 'Основа';
+
+  @override
+  String get imageWizardToolSize => 'Размер';
+
+  @override
+  String get imageWizardToolColors => 'Цвета';
+
+  @override
+  String get imageWizardToolDetails => 'Детали';
+
+  @override
+  String get imageWizardToolTotal => 'Итог';
 
   @override
   String get imageWizardEditTitle => 'Изменить схему';
-
-  @override
-  String get imageWizardSaveChanges => 'Сохранить изменения';
 
   @override
   String get imageWizardEditNoPhoto =>
@@ -2191,6 +2253,15 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return 'Снято $_temp0';
   }
+
+  @override
+  String get zoomOut => 'Уменьшить';
+
+  @override
+  String get zoomIn => 'Увеличить';
+
+  @override
+  String get zoomSliderLabel => 'Масштаб';
 
   @override
   String get stitchZoomHint => 'Приблизьте, чтобы отметить касанием';

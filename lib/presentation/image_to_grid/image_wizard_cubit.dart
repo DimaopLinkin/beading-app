@@ -25,6 +25,7 @@ import 'package:beading/domain/image_to_grid/cell_sampler.dart';
 import 'package:beading/domain/image_to_grid/frame_planner.dart';
 import 'package:beading/domain/image_to_grid/generated_pattern.dart';
 import 'package:beading/domain/image_to_grid/generation_preset.dart';
+import 'package:beading/domain/image_to_grid/generation_stamp.dart';
 import 'package:beading/domain/image_to_grid/image_decoder.dart';
 import 'package:beading/domain/image_to_grid/image_mask_set.dart';
 import 'package:beading/domain/image_to_grid/image_masks.dart';
@@ -72,11 +73,12 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
     FlossStockRepository? flossStock,
     BeadStockRepository? beadStock,
     ImageRecipeStore? recipes,
+    GenerationBuildProvider? generationBuild,
     ReplacePatternFromImage? replacePattern,
     ProjectRepository? projects,
     GridPatternRepository? patterns,
     PatternPrinter? printer,
-    Duration debounce = const Duration(milliseconds: 300),
+    Duration debounce = const Duration(milliseconds: 500),
     bool sizeHints = false,
   }) : _source = source,
        _processor = processor,
@@ -89,6 +91,7 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
        _flossStock = flossStock,
        _beadStock = beadStock,
        _recipes = recipes,
+       _generationBuild = generationBuild,
        _replace = replacePattern,
        _projects = projects,
        _patterns = patterns,
@@ -112,6 +115,9 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
 
   /// Нужны для правки готовой схемы (T79); без них мастер только создаёт новые.
   final ImageRecipeStore? _recipes;
+
+  /// Сборка для отпечатка генерации в рецепте (T105); без неё рецепт пишется без отпечатка.
+  final GenerationBuildProvider? _generationBuild;
   final ReplacePatternFromImage? _replace;
   final ProjectRepository? _projects;
   final GridPatternRepository? _patterns;
@@ -222,7 +228,15 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
       );
       return;
     }
-    emit(state.copyWith(settings: recipe.settings, catalogColors: _countCatalog(recipe.settings)));
+    // Производитель берётся из рецепта, а не из последнего выбора в других схемах (T101); у старых рецептов его нет.
+    if (recipe.flossBrand.isNotEmpty) _flossBrand = recipe.flossBrand;
+    emit(
+      state.copyWith(
+        settings: recipe.settings,
+        flossBrand: _flossBrand,
+        catalogColors: _countCatalog(recipe.settings),
+      ),
+    );
     await _loadSource(
       recipe.source,
       project.name,
@@ -332,11 +346,11 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
     _schedule(immediate: true);
   }
 
-  /// Поворот на 90° по часовой стрелке; рамка задана в повёрнутых осях, поэтому сбрасывается.
+  /// Поворот на 90° (по умолчанию по часовой); рамка задана в повёрнутых осях, поэтому сбрасывается.
   ///
   /// Высота ([ImageToGridSettings.rows]) остаётся: рамка по ней подгоняется заново в новых осях (T88c).
-  Future<void> rotate() => _reshape(
-    quarterTurns: (state.quarterTurns + 1) % 4,
+  Future<void> rotate({bool clockwise = true}) => _reshape(
+    quarterTurns: (state.quarterTurns + (clockwise ? 1 : 3)) % 4,
     crop: CropRect.full,
     aspect: state.sourceAspect > 0 ? 1 / state.sourceAspect : null,
   );
@@ -577,7 +591,7 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
   /// Цвет канвы: фон схемы (невышитые места).
   void setFabricColor(Rgb color) => _change(state.settings.copyWith(fabric: state.settings.fabric.withColor(color)));
 
-  /// Производитель мулине для схемы: запоминается как бренд по умолчанию.
+  /// Производитель мулине для схемы: в новой схеме запоминается как бренд по умолчанию.
   Future<void> setFlossBrand(String brand) async {
     if (brand == _flossBrand) {
       return;
@@ -587,7 +601,8 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
     if (_image != null) {
       _schedule();
     }
-    await _settings.write(SettingKeys.defaultFlossBrand, brand);
+    // При правке готовой схемы выбор остаётся за этой схемой и не меняет бренд для новых (T101).
+    if (!state.editing) await _settings.write(SettingKeys.defaultFlossBrand, brand);
   }
 
   /// Ширина готовой вышивки в сантиметрах: клетки считаются по канве.
@@ -1000,6 +1015,7 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
           masks: settings.useMasks ? state.masks : null,
           subjectMask: _subjectMask,
           draft: draft,
+          draftMaxCells: draft ? ImageToGridSettings.draftMaxCells : null,
         ),
       );
     } on Object {
@@ -1137,16 +1153,16 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
     final Uint8List? source = state.source;
     if (_recipes == null || source == null) return;
     try {
-      await _recipes.save(
-        projectId,
-        ImageRecipe(
-          source: source,
-          quarterTurns: state.quarterTurns,
-          crop: state.crop,
-          brush: state.brush,
-          settings: state.settings,
-        ),
+      final ImageRecipe recipe = ImageRecipe(
+        source: source,
+        quarterTurns: state.quarterTurns,
+        crop: state.crop,
+        brush: state.brush,
+        settings: state.settings,
+        flossBrand: _flossBrand,
       );
+      final GenerationBuild? build = await _generationBuild?.load();
+      await _recipes.save(projectId, build == null ? recipe : recipe.stamped(build));
     } on Object {
       // Без рецепта схема просто не откроется на правку.
     }

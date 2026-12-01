@@ -3,7 +3,7 @@
 #   scripts/kanitel.sh                 — интерактивно
 #   scripts/kanitel.sh build macos     — без меню (build|run, ios|macos; для run ios спросит устройство)
 # Всегда --release (macOS только arm64). Результат сборки копируется в artifacts/ (в git не попадает):
-#   artifacts/beading-v<версия из pubspec>.app  (macOS)
+#   artifacts/beading-v<версия из pubspec>.app  (macOS, ad-hoc подпись) + .dmg для передачи на другой Mac
 #   artifacts/beading-v<версия из pubspec>.ipa  (iPhone)
 # Параметры Supabase берутся из config/supabase.json (в git нет, образец: config/supabase.example.json).
 # Работает на bash 3.2 (системный macOS), без внешних зависимостей кроме flutter.
@@ -67,6 +67,11 @@ else
   echo "⚠ Нет $CONFIG: соберу без синхронизации. Образец: config/supabase.example.json" >&2
 fi
 
+# Отпечаток генерации схем (ADR-0009): короткий хэш коммита; «+dirty», если в рабочей копии есть правки.
+GIT_SHA=$(git rev-parse --short=10 HEAD 2>/dev/null || true)
+if [ -n "$GIT_SHA" ] && [ -n "$(git status --porcelain 2>/dev/null)" ]; then GIT_SHA="$GIT_SHA+dirty"; fi
+[ -z "$GIT_SHA" ] || DEFINES+=(--dart-define=GIT_SHA="$GIT_SHA")
+
 # Кодогенерация drift (в git не лежит): нужна после чистого клона.
 if ! ls lib/data/db/*.g.dart >/dev/null 2>&1 && ! find lib/data/db -name '*.g.dart' 2>/dev/null | grep -q .; then
   echo '→ Первый запуск: scripts/setup.sh'
@@ -92,11 +97,52 @@ fi
 
 mkdir -p "$ARTIFACTS"
 if [ "$PLATFORM" = macos ]; then
+  # Чистим старые .app: раньше `find | head -1` мог взять устаревший .app (другое имя продукта, прошлая сборка).
+  PRODUCTS=build/macos/Build/Products/Release
+  rm -rf "$PRODUCTS"/*.app
   flutter build macos --release ${DEFINES[@]+"${DEFINES[@]}"}
-  APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' | head -1)
-  [ -n "$APP" ] || die 'не нашёл собранный .app'
+  APP="$PRODUCTS/beading.app"
+  [ -d "$APP" ] || die "не нашёл $APP (содержимое: $(ls "$PRODUCTS" 2>/dev/null | tr '\n' ' '))"
   OUT="$ARTIFACTS/$SUFFIX.app"
   rm -rf "$OUT"; ditto "$APP" "$OUT"
+  # Версия внутри собранного .app должна совпасть с pubspec, иначе упаковали не то.
+  BUILT=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$OUT/Contents/Info.plist")
+  [ "$BUILT" = "${VERSION%%+*}" ] || die "в .app версия $BUILT, а в pubspec ${VERSION%%+*}"
+  # Переподписываем ad-hoc: сборка с рабочей командой Apple Development запускается только на Mac,
+  # внесённых в эту команду, на другом Mac (у Насти) значок перечёркнут. Ad-hoc подпись работает на любом
+  # Apple Silicon Mac после снятия карантина. Сессия Supabase лежит в обычной связке, ей команда не нужна.
+  rm -f "$OUT/Contents/embedded.provisionprofile"
+  codesign --force --deep --options runtime --timestamp=none \
+    --entitlements macos/Runner/Release.entitlements --sign - "$OUT"
+  codesign --verify --deep --strict "$OUT" || die 'ad-hoc подпись не прошла проверку'
+  # Образ диска, а не zip: мессенджеры и облака при распаковке zip теряют право на запуск и ломают подпись.
+  DMG="$ARTIFACTS/$SUFFIX.dmg"
+  rm -f "$DMG"
+  # В образе: приложение, ярлык «Applications» для установки перетаскиванием и README с командой снятия карантина.
+  STAGE=$(mktemp -d)
+  ditto "$OUT" "$STAGE/$SUFFIX.app"
+  ln -s /Applications "$STAGE/Applications"
+  cat > "$STAGE/README.txt" <<README
+Установка «Канители»
+
+1. Перетащите $SUFFIX.app на папку Applications рядом.
+2. Откройте Терминал и выполните (скопируйте и вставьте целиком), один раз:
+
+xattr -dr com.apple.quarantine /Applications/$SUFFIX.app
+
+3. Запускайте приложение из «Программ». Если macOS всё равно ругается:
+   правая кнопка по приложению → Открыть.
+README
+  hdiutil create -quiet -volname "Канитель" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+  rm -rf "$STAGE"
+  MOUNT_CHECK=$(mktemp -d)
+  hdiutil attach -quiet -nobrowse -readonly -mountpoint "$MOUNT_CHECK" "$DMG"
+  IN_DMG=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$MOUNT_CHECK/$SUFFIX.app/Contents/Info.plist" || true)
+  hdiutil detach -quiet "$MOUNT_CHECK" || true
+  [ "$IN_DMG" = "${VERSION%%+*}" ] || die "в dmg версия '$IN_DMG', а в pubspec ${VERSION%%+*}"
+  echo "✓ Версия в dmg: $IN_DMG"
+  echo "→ Для другого Mac передайте $DMG: открыть, перетащить приложение на Applications, затем команду из README.txt в образе"
+  echo "  (xattr -dr com.apple.quarantine /Applications/$SUFFIX.app)"
 else
   flutter build ios --release ${DEFINES[@]+"${DEFINES[@]}"}
   APP=build/ios/iphoneos/Runner.app

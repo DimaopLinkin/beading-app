@@ -349,6 +349,72 @@ abstract class AppLocalizations {
   /// **'Изменить в генераторе'**
   String get projectEditInGenerator;
 
+  /// Действие над схемой: показать, какой версией и с какими параметрами она создана (T105)
+  ///
+  /// In ru, this message translates to:
+  /// **'Сведения о генерации'**
+  String get projectGenerationInfo;
+
+  /// No description provided for @generationInfoNone.
+  ///
+  /// In ru, this message translates to:
+  /// **'О создании этой схемы ничего не записано: она сделана не в генераторе или до того, как приложение стало запоминать версию.'**
+  String get generationInfoNone;
+
+  /// No description provided for @generationInfoUnknownVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Схема создана до того, как приложение стало запоминать версию генератора. Параметры сохранены, их можно открыть через «Изменить в генераторе».'**
+  String get generationInfoUnknownVersion;
+
+  /// No description provided for @generationInfoApp.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приложение: {value}'**
+  String generationInfoApp(String value);
+
+  /// No description provided for @generationInfoCommit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сборка: {value}'**
+  String generationInfoCommit(String value);
+
+  /// No description provided for @generationInfoAlgo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Версия генератора: {value}'**
+  String generationInfoAlgo(int value);
+
+  /// No description provided for @generationInfoConfig.
+  ///
+  /// In ru, this message translates to:
+  /// **'Параметры: {value}'**
+  String generationInfoConfig(String value);
+
+  /// No description provided for @generationInfoPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото: {value}'**
+  String generationInfoPhoto(String value);
+
+  /// No description provided for @generationInfoSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'Размер {columns} × {rows}, цветов до {colors}'**
+  String generationInfoSummary(int columns, String rows, int colors);
+
+  /// No description provided for @generationInfoNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'Так схема была создана. Правки руками после этого здесь не видны.'**
+  String get generationInfoNote;
+
+  /// No description provided for @generationInfoRowsAuto.
+  ///
+  /// In ru, this message translates to:
+  /// **'по фото'**
+  String get generationInfoRowsAuto;
+
   /// No description provided for @ok.
   ///
   /// In ru, this message translates to:
@@ -2653,11 +2719,17 @@ abstract class AppLocalizations {
   /// **'Открываю картинку…'**
   String get imageWizardOpening;
 
-  /// Кнопка поворота картинки
+  /// Поворот картинки на 90° против часовой стрелки
   ///
   /// In ru, this message translates to:
-  /// **'Повернуть'**
-  String get imageWizardRotate;
+  /// **'Повернуть влево'**
+  String get imageWizardRotateLeft;
+
+  /// Поворот картинки на 90° по часовой стрелке
+  ///
+  /// In ru, this message translates to:
+  /// **'Повернуть вправо'**
+  String get imageWizardRotateRight;
 
   /// Кнопка обрезки картинки
   ///
@@ -2689,18 +2761,6 @@ abstract class AppLocalizations {
   /// **'Как будет'**
   String get imageWizardLookRealistic;
 
-  /// Кнопка под предпросмотром мастера: открыть схему на весь экран
-  ///
-  /// In ru, this message translates to:
-  /// **'Во весь экран'**
-  String get imageWizardFullPreviewOpen;
-
-  /// Заголовок полноэкранного предпросмотра схемы
-  ///
-  /// In ru, this message translates to:
-  /// **'Предпросмотр'**
-  String get imageWizardFullPreviewTitle;
-
   /// Кнопка возврата из полноэкранного предпросмотра к параметрам мастера
   ///
   /// In ru, this message translates to:
@@ -2712,6 +2772,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Щипком меняйте масштаб, пальцем двигайте схему'**
   String get imageWizardFullPreviewHint;
+
+  /// Заголовок полноэкранного предпросмотра схемы
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр'**
+  String get imageWizardFullPreviewTitle;
+
+  /// Кнопка под предпросмотром мастера: открыть схему на весь экран
+  ///
+  /// In ru, this message translates to:
+  /// **'Во весь экран'**
+  String get imageWizardFullPreviewOpen;
 
   /// Подсказка про сравнение до/после
   ///
@@ -3487,23 +3559,47 @@ abstract class AppLocalizations {
   /// **'Название'**
   String get imageWizardName;
 
-  /// Главная кнопка мастера
+  /// Кнопка «Сохранить» в панели навигации мастера
   ///
   /// In ru, this message translates to:
-  /// **'Сохранить схему'**
+  /// **'Сохранить'**
   String get imageWizardSave;
+
+  /// Группа параметров мастера: ремесло, техника, канва или бисер
+  ///
+  /// In ru, this message translates to:
+  /// **'Основа'**
+  String get imageWizardToolBase;
+
+  /// Группа параметров мастера: ширина, высота, обрезка
+  ///
+  /// In ru, this message translates to:
+  /// **'Размер'**
+  String get imageWizardToolSize;
+
+  /// Группа параметров мастера: число цветов и палитра
+  ///
+  /// In ru, this message translates to:
+  /// **'Цвета'**
+  String get imageWizardToolColors;
+
+  /// Группа параметров мастера: детальность, фон, выделение главного
+  ///
+  /// In ru, this message translates to:
+  /// **'Детали'**
+  String get imageWizardToolDetails;
+
+  /// Группа мастера: закупка и печать
+  ///
+  /// In ru, this message translates to:
+  /// **'Итог'**
+  String get imageWizardToolTotal;
 
   /// Заголовок мастера, когда в нём правят уже сохранённую схему
   ///
   /// In ru, this message translates to:
   /// **'Изменить схему'**
   String get imageWizardEditTitle;
-
-  /// Главная кнопка мастера при правке сохранённой схемы
-  ///
-  /// In ru, this message translates to:
-  /// **'Сохранить изменения'**
-  String get imageWizardSaveChanges;
 
   /// Подсказка на первом шаге правки схемы, созданной без сохранённого фото
   ///
@@ -3744,6 +3840,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Снято {count, plural, one{{count} крестик} few{{count} крестика} many{{count} крестиков} other{{count} крестика}}'**
   String stitchUndoUnmarked(int count);
+
+  /// Кнопка «−» панели масштаба схемы (VoiceOver)
+  ///
+  /// In ru, this message translates to:
+  /// **'Уменьшить'**
+  String get zoomOut;
+
+  /// Кнопка «+» панели масштаба схемы (VoiceOver)
+  ///
+  /// In ru, this message translates to:
+  /// **'Увеличить'**
+  String get zoomIn;
+
+  /// Ползунок масштаба схемы (VoiceOver)
+  ///
+  /// In ru, this message translates to:
+  /// **'Масштаб'**
+  String get zoomSliderLabel;
 
   /// Подсказка, когда касание по мелким клеткам вышивки ничего не отметило
   ///

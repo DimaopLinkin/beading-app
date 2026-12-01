@@ -116,40 +116,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final CupertinoThemeData theme in <CupertinoThemeData>[AppTheme.light, AppTheme.dark]) {
-    testWidgets('бисер в теме ${theme.brightness}: размеры по назначению и подсказка применяется одним касанием', (
-      tester,
-    ) async {
-      await open(tester, theme);
-      final Finder hint = find.byKey(const ValueKey<String>('wizard-size-hint'));
-      await tester.scrollUntilVisible(hint, 200, scrollable: find.byType(Scrollable).last);
-      expect(find.textContaining('от 60 бусин по ширине и 10 цветов'), findsOneWidget);
-
-      // Размер по умолчанию взят из подсказки, пока его никто не менял (T66).
-      expect(cubit.state.settings.columns, 60);
-      expect(find.byKey(const ValueKey<String>('wizard-size-hint-applied'), skipOffstage: false), findsOneWidget);
-
-      await tester.tap(find.text('Картина'));
-      await tester.pumpAndSettle();
-      expect(cubit.state.settings.columns, 100);
-      expect(find.byKey(const ValueKey<String>('wizard-size-hint-apply'), skipOffstage: false), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey<String>('wizard-size-hint-apply')));
-      await tester.pumpAndSettle();
-      expect(cubit.state.settings.columns, 60);
-    });
+  /// Открывает группу панели (макет 18).
+  Future<void> tool(WidgetTester tester, String name) async {
+    final Finder button = find.byKey(ValueKey<String>('wizard-tool-$name'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
   }
 
-  testWidgets('вышивка: размеры в сантиметрах, подсказка в сантиметрах на канве', (tester) async {
+  testWidgets('размера по назначению и подсказки нет, но размер по умолчанию взят из подсказки (T66)', (tester) async {
     await open(tester, AppTheme.light);
-    cubit.setCraft(Craft.crossStitch);
-    await tester.pumpAndSettle();
-    final Finder hint = find.byKey(const ValueKey<String>('wizard-size-hint'));
-    await tester.scrollUntilVisible(hint, 200, scrollable: find.byType(Scrollable).last);
-    // 110 крестиков на аиде 14: 110 × 25,4 / 14 = 199,6 мм.
-    expect(find.textContaining('на канве Аида 14 лучше от 20,0 см (110 крестиков) и 30 цветов'), findsOneWidget);
-    await tester.tap(find.text('25,0 см'));
-    await tester.pumpAndSettle();
-    expect(cubit.state.settings.widthCm, closeTo(25, 0.3));
+    await tool(tester, 'size');
+    expect(find.byKey(const ValueKey<String>('wizard-purpose'), skipOffstage: false), findsNothing);
+    expect(find.byKey(const ValueKey<String>('wizard-size-hint'), skipOffstage: false), findsNothing);
+    expect(cubit.state.settings.columns, 60);
   });
 
   testWidgets('лицо на узкой схеме из бисера: честное предупреждение и переход на вышивку', (tester) async {
@@ -165,6 +145,7 @@ void main() {
     expect(cubit.state.settings.columns, 80);
     cubit.setColumns(40);
     await tester.pumpAndSettle();
+    await tool(tester, 'size');
     final Finder warning = find.byKey(const ValueKey<String>('wizard-beads-few'));
     await tester.scrollUntilVisible(warning, 200, scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('Бисера на такое лицо не хватает'), findsOneWidget);
@@ -176,6 +157,7 @@ void main() {
 
   testWidgets('«Как на фото» выбирает путь T24 без предустановки', (tester) async {
     await open(tester, AppTheme.light);
+    await tool(tester, 'details');
     final Finder asIs = find.text('Как на фото');
     await tester.scrollUntilVisible(asIs, 200, scrollable: find.byType(Scrollable).last);
     await tester.tap(asIs);
