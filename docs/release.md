@@ -25,6 +25,24 @@ cp config/supabase.example.json config/supabase.json   # вписать URL и s
 
 Публичный (publishable) ключ создан для клиентов, данные защищает RLS, так что коммитить его технически безопасно. Но репозиторий публичный, и правило проекта: ни URL, ни ключей в git, поэтому файл локальный. Без файла скрипт предупредит и соберёт приложение без синхронизации («Не настроена в этой сборке»). Вручную: `flutter run --release --dart-define-from-file=config/supabase.json`.
 
+## Обновления Sparkle (Mac)
+
+Канитель на Mac сама находит новые версии (ADR-0010). Нужно один раз завести ключ подписи и дальше выпускать одной командой.
+
+**Один раз на Mac Дмитрия**
+1. CocoaPods, если нет: `brew install cocoapods`.
+2. Один раз собрать приложение (`scripts/kanitel.sh build macos`): Flutter создаст `macos/Podfile` и скачает Sparkle в `macos/Pods/Sparkle/`.
+3. `macos/Pods/Sparkle/bin/generate_keys`. Команда создаст пару ключей, приватный сохранит в связке ключей (macOS спросит доступ), публичный напечатает. Ничего никуда вставлять не надо: скрипт читает публичный ключ сам (`generate_keys -p`). Не запускайте `generate_keys` второй раз и сделайте резервную копию ключа: `macos/Pods/Sparkle/bin/generate_keys -x ~/kanitel-sparkle-key` (файл хранить вне репозитория, в менеджере паролей). Потеряете ключ, и уже установленные копии перестанут принимать обновления.
+
+**Выпуск версии** (после merge релиза в main и тега `vX.Y.Z`; в pubspec версия вида `0.8.0+800`)
+```bash
+scripts/kanitel.sh release
+gh release create v0.8.0 artifacts/release-v0.8.0/beading-v0.8.0-macos.zip artifacts/release-v0.8.0/appcast.xml artifacts/release-v0.8.0/beading-v0.8.0.dmg --notes-file docs/release-notes/0.8.0.md
+```
+Скрипт проверит номер сборки, подставит публичный ключ, подпишет `.app` ad-hoc, сделает zip и dmg и напишет `appcast.xml`. Приложение смотрит ленту по адресу `releases/latest/download/appcast.xml` (последний не черновой и не pre-release релиз).
+
+**Проверка:** поставить предыдущую версию, выпустить следующую, в приложении «Канитель» → «Проверить обновления…» должно появиться окно с кнопкой «Установить обновление».
+
 ## Передать сборку ей
 
 - **iPhone.** Приложение, поставленное `flutter run --release` с бесплатного или командного профиля, живёт ограниченное время; пересобирайте и ставьте заново по кабелю. Данные при переустановке поверх остаются. Если нужен Ad Hoc `.ipa`: Xcode → Product → Archive → Distribute App → Ad Hoc (UDID её телефона должен быть в портале).

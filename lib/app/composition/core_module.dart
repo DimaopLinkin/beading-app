@@ -1,3 +1,4 @@
+import 'package:beading/app/platform/app_updater.dart';
 import 'package:beading/app/platform/desktop_window.dart';
 import 'package:beading/app/platform/orientation_lock.dart';
 import 'package:beading/core/clock.dart';
@@ -33,6 +34,7 @@ final class CoreModule {
     FileStore? fileStore,
     OrientationLock? orientationLock,
     DesktopWindow? desktopWindow,
+    AppUpdater? appUpdater,
     ScreenWakeLock? screenWakeLock,
     ReduceTransparencySource? reduceTransparency,
     TextSharer? textSharer,
@@ -41,6 +43,7 @@ final class CoreModule {
        _fileStore = fileStore,
        _orientationLock = orientationLock,
        _desktopWindow = desktopWindow,
+       _appUpdater = appUpdater,
        _screenWakeLock = screenWakeLock,
        _reduceTransparency = reduceTransparency,
        _textSharer = textSharer,
@@ -51,6 +54,7 @@ final class CoreModule {
   final FileStore? _fileStore;
   final OrientationLock? _orientationLock;
   final DesktopWindow? _desktopWindow;
+  final AppUpdater? _appUpdater;
   final ScreenWakeLock? _screenWakeLock;
   final ReduceTransparencySource? _reduceTransparency;
   final TextSharer? _textSharer;
@@ -75,6 +79,8 @@ final class CoreModule {
   late final OrientationLock orientationLock = _orientationLock ?? const SystemChromeOrientationLock();
 
   late final DesktopWindow desktopWindow = _desktopWindow ?? WindowManagerDesktopWindow();
+
+  late final AppUpdater appUpdater = _appUpdater ?? SparkleAppUpdater();
 
   late final ScreenWakeLock screenWakeLock = _screenWakeLock ?? const WakelockPlusScreenWakeLock();
 

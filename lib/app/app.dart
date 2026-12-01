@@ -67,7 +67,10 @@ class _BeadingAppState extends State<BeadingApp> {
     ],
     child: BlocBuilder<ThemeModeCubit, AppThemeMode>(
       builder: (context, mode) => AppMenuBar(
-        actions: AppMenuActions(onPreferences: () => unawaited(_router.push(AppRoutes.settings))),
+        actions: AppMenuActions(
+          onPreferences: () => unawaited(_router.push(AppRoutes.settings)),
+          onCheckForUpdates: () => unawaited(widget.dependencies.core.appUpdater.checkNow()),
+        ),
         child: CupertinoApp.router(
           onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
           routerConfig: _router,

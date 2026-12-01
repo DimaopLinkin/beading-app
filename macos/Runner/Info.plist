@@ -32,6 +32,14 @@
 	<string>Доступ к фото нужен, чтобы выбрать снимок страницы схемы из библиотеки.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
+	<key>SUFeedURL</key>
+	<string>https://github.com/DimaopLinkin/beading-app/releases/latest/download/appcast.xml</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>21600</integer>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
