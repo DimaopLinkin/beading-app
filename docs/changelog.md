@@ -62,5 +62,19 @@ type: added
   1. Ветка `release/0.1.0` от свежего `dev`.
   2. `scripts/internal/release_notes.sh 0.1.0` — обновит `CHANGELOG.md`, создаст `docs/release-notes/0.1.0.md`, удалит фрагменты.
   3. Поднять `version:` в `pubspec.yaml`.
-  4. PR `release/0.1.0` → `main` (merge commit, не squash). Claude только предлагает его: аппрув и мёрж делает Дмитрий. После мёржа — тег `v0.1.0` на коммит в `main` (Дмитрий или GitHub Release при мёрже) и PR `main` → `dev`, чтобы `dev` получил собранный `CHANGELOG.md`; этот PR Claude может влить сам.
+  4. PR `release/0.1.0` → `main` (merge commit, не squash). Claude только предлагает его: аппрув и мёрж делает Дмитрий. После мёржа Claude сам делает тег и GitHub Release (см. ниже) и PR `main` → `dev`, чтобы `dev` получил собранный `CHANGELOG.md`; этот PR Claude может влить сам.
   5. Сборки — из тега в `main` по [release.md](release.md): `flutter run --release` на iPhone и `flutter build macos --release` для Mac. Текст из `docs/release-notes/0.1.0.md` Дмитрий передаёт ей вместе со сборкой.
+
+## Тег и GitHub Release (с 0.8.0 делает Claude после мёржа Дмитрием)
+
+Так оформлялись v0.2.0–v0.7.0, правила закреплены по ним.
+
+- **Тег:** `vX.Y.Z` (с `v`, без точки после неё: у v0.5.0 в названии релиза опечатка `v.0.5.0`, не повторять). Лёгкий (не annotated), без сообщения, на **коммит слияния release-PR в `main`** (`git fetch origin main`, проверить, что это merge-коммит «Merge pull request #N from …/release/X.Y.Z»; `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`). Теги не двигаем.
+- **Релиз:** название = тег (`vX.Y.Z`), target `main`, не черновик и не pre-release. Описание: раздел `## [X.Y.Z] — дата` из `CHANGELOG.md` целиком (оба раздела, «Для пользовательницы» и «Для разработки»), без заголовка `# Changelog` и без других версий. Берём из файла, чтобы сохранилась разметка (в 0.6.0 и 0.7.0 она потерялась при ручной вставке; в 0.2.0 и 0.3.0 по ошибке лёг весь файл):
+  ```bash
+  awk '/^## \[X.Y.Z\]/{p=1;next} p&&/^## \[/{exit} p' CHANGELOG.md > /tmp/notes.md   # из main
+  gh api repos/DimaopLinkin/beading-app/releases -f tag_name=vX.Y.Z -f name=vX.Y.Z -f target_commitish=main -F body=@/tmp/notes.md
+  ```
+  Текст `docs/release-notes/X.Y.Z.md` (для неё) в релиз не кладём: он идёт сообщением ей вместе со сборкой.
+- **Файлы релиза:** подписанный архив Sparkle прикладывает к этому релизу `scripts/kanitel.sh release` на Mac Дмитрия. *(Заглушка: команда добавляется отдельной задачей, после неё уточнить имя команды и порядок.)*
+- После публикации проверить: тег указывает на merge-коммит, тело релиза отображается с заголовками и списками.
