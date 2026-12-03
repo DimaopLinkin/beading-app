@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:beading/domain/grid/grid.dart';
 import 'package:beading/domain/image_to_grid/generated_pattern.dart';
 import 'package:beading/domain/image_to_grid/image_to_grid_settings.dart';
@@ -7,6 +9,7 @@ import 'package:beading/presentation/grid_pattern/grid_pattern_view.dart';
 import 'package:beading/presentation/grid_pattern/grid_view_options.dart';
 import 'package:beading/presentation/image_to_grid/image_wizard_cubit.dart';
 import 'package:beading/presentation/image_to_grid/image_wizard_state.dart';
+import 'package:beading/presentation/image_to_grid/thread_check_sheet.dart';
 import 'package:beading/presentation/l10n/app_localizations.dart';
 import 'package:beading/presentation/theme/tokens.dart';
 import 'package:flutter/cupertino.dart';
@@ -67,6 +70,7 @@ class FullPreviewScreen extends StatelessWidget {
                               metrics: shown.metrics,
                               layers: _layers(state, grid),
                               maxScale: 16,
+                              onCellTap: (cell) => unawaited(showThreadCheckSheet(context, cubit.checkCell(cell))),
                               options: GridViewOptions(
                                 showSymbols: !state.realistic,
                                 boldEvery: shown.craft == Craft.crossStitch ? 10 : 0,
@@ -109,7 +113,7 @@ class FullPreviewScreen extends StatelessWidget {
                       ),
                       SizedBox(height: tokens.spacing.s),
                       Text(
-                        l10n.imageWizardFullPreviewHint,
+                        '${l10n.imageWizardFullPreviewHint}. ${l10n.threadCheckHint}',
                         style: TextStyle(fontSize: 13, color: CupertinoColors.secondaryLabel.resolveFrom(context)),
                       ),
                     ],

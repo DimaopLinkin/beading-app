@@ -14,6 +14,7 @@ import 'package:beading/domain/floss_stock/floss_stock_entry.dart';
 import 'package:beading/domain/floss_stock/floss_stock_repository.dart';
 import 'package:beading/domain/grid/bead_size.dart';
 import 'package:beading/domain/grid/cell_metrics.dart';
+import 'package:beading/domain/grid/cell_position.dart';
 import 'package:beading/domain/grid/fabric.dart';
 import 'package:beading/domain/grid_pattern/grid_pattern.dart';
 import 'package:beading/domain/grid_pattern/grid_pattern_repository.dart';
@@ -30,6 +31,7 @@ import 'package:beading/domain/image_to_grid/image_decoder.dart';
 import 'package:beading/domain/image_to_grid/image_mask_set.dart';
 import 'package:beading/domain/image_to_grid/image_masks.dart';
 import 'package:beading/domain/image_to_grid/image_recipe.dart';
+import 'package:beading/domain/image_to_grid/image_to_grid_request.dart';
 import 'package:beading/domain/image_to_grid/image_to_grid_runner.dart';
 import 'package:beading/domain/image_to_grid/image_to_grid_settings.dart';
 import 'package:beading/domain/image_to_grid/importance_brush.dart';
@@ -39,6 +41,8 @@ import 'package:beading/domain/image_to_grid/printable_generated.dart';
 import 'package:beading/domain/image_to_grid/size_purpose.dart';
 import 'package:beading/domain/image_to_grid/size_suggester.dart';
 import 'package:beading/domain/image_to_grid/source_image.dart';
+import 'package:beading/domain/image_to_grid/thread_check.dart';
+import 'package:beading/domain/image_to_grid/thread_inspector.dart';
 import 'package:beading/domain/image_to_grid/use_cases/create_pattern_from_image.dart';
 import 'package:beading/domain/image_to_grid/use_cases/replace_pattern_from_image.dart';
 import 'package:beading/domain/palette/catalog_ref.dart';
@@ -1061,6 +1065,25 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
             ),
     );
     if (palette != null) unawaited(_computeHint());
+  }
+
+  /// Проверка нитки клетки [position] показанной схемы (T111): цвет фото, выбранная нитка и ближайшие нитки каталога.
+  /// `null`, пока схема считается (черновик растянут и клетки не совпадают), без каталога и на пустой клетке.
+  ThreadCheck? checkCell(CellPosition position) {
+    final SourceImage? image = _image;
+    final GeneratedPattern? pattern = state.preview;
+    final ImageToGridSettings? shown = state.previewSettings;
+    if (image == null || pattern == null || shown == null || state.calculating) {
+      return null;
+    }
+    final ImageToGridRequest request = shown.toRequest(
+      image: image,
+      frame: shown.rows == null ? null : ImageWizardState.planOf(state.sourceAspect, state.crop, shown),
+      catalog: _catalogColors,
+      brand: _brandFor(shown),
+      stash: _stash,
+    );
+    return ThreadInspector.inspect(request: request, pattern: pattern, position: position);
   }
 
   bool get canPrint =>
