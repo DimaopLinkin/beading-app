@@ -37,7 +37,7 @@ cp config/supabase.example.json config/supabase.json   # вписать URL и s
 **Выпуск версии** (после merge релиза в main тег `vX.Y.Z` и GitHub Release с заметками создаёт Claude; номер сборки — число после `+` в pubspec, поднимается флагом `--bump`)
 ```bash
 scripts/kanitel.sh release
-gh release upload v0.8.0 artifacts/release-v0.8.0/beading-v0.8.0-macos.zip artifacts/release-v0.8.0/appcast.xml artifacts/release-v0.8.0/beading-v0.8.0.dmg --clobber
+gh release upload v0.9.0 artifacts/release-v0.9.0/beading-v0.9.0-macos.zip artifacts/release-v0.9.0/appcast.xml artifacts/release-v0.9.0/beading-v0.9.0.dmg --clobber
 ```
 Флаг `--bump` (`scripts/kanitel.sh release --bump`) сперва поднимет номер сборки в pubspec, закоммитит и запушит в текущую ветку. Скрипт проверит номер (больше 1; у 0.7.0 он 1) и чистую рабочую копию на коммите релиза, подставит публичный ключ, подпишет `.app` ad-hoc, сделает zip и dmg и напишет `appcast.xml`. Приложение смотрит ленту по адресу `releases/latest/download/appcast.xml` (последний не черновой и не pre-release релиз).
 
