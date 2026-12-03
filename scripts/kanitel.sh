@@ -50,7 +50,7 @@ BUMP=0; ARGS=()
 for a in "$@"; do if [ "$a" = --bump ]; then BUMP=1; else ARGS+=("$a"); fi; done
 set -- ${ARGS[@]+"${ARGS[@]}"}
 if [ "$BUMP" = 1 ]; then
-  [ -z "$(git status --porcelain)" ] || die '--bump: в рабочей копии есть несохранённые правки, сначала закоммитьте их'
+  [ -z "$(git status --porcelain --untracked-files=no)" ] || die '--bump: в рабочей копии есть несохранённые правки, сначала закоммитьте их'
   CUR=$(sed -n 's/^version:[[:space:]]*[^+]*+\([0-9][0-9]*\)[[:space:]]*$/\1/p' pubspec.yaml | head -1)
   [ -n "$CUR" ] || die '--bump: в pubspec.yaml нет версии вида X.Y.Z+N'
   sed -i.bak -E "s/^(version:[[:space:]]*[^+]*\+)[0-9]+/\1$((CUR + 1))/" pubspec.yaml && rm -f pubspec.yaml.bak
@@ -90,7 +90,7 @@ fi
 
 # Отпечаток генерации схем (ADR-0009): короткий хэш коммита; «+dirty», если в рабочей копии есть правки.
 GIT_SHA=$(git rev-parse --short=10 HEAD 2>/dev/null || true)
-if [ -n "$GIT_SHA" ] && [ -n "$(git status --porcelain 2>/dev/null)" ]; then GIT_SHA="$GIT_SHA+dirty"; fi
+if [ -n "$GIT_SHA" ] && [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then GIT_SHA="$GIT_SHA+dirty"; fi
 [ -z "$GIT_SHA" ] || DEFINES+=(--dart-define=GIT_SHA="$GIT_SHA")
 
 # Кодогенерация drift (в git не лежит): нужна после чистого клона.
@@ -153,7 +153,7 @@ if [ "$PLATFORM" = macos ]; then
   [ "$BUILD_NUMBER" = "${VERSION#*+}" ] || die "в .app номер сборки $BUILD_NUMBER, а в pubspec ${VERSION#*+}"
   # Номер 1 был у версии 0.7.0 (без Sparkle): обновление найдётся, только если номер выше. Поднимайте --bump.
   if [ "$ACTION" = release ] && [ "$BUILD_NUMBER" -le 1 ]; then die 'номер сборки должен быть больше 1: scripts/kanitel.sh release --bump'; fi
-  if [ "$ACTION" = release ] && [ -n "$(git status --porcelain)" ]; then
+  if [ "$ACTION" = release ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     die 'в рабочей копии есть несохранённые правки: релиз собирайте с чистого коммита, на который ставится тег'
   fi
   # Переподписываем ad-hoc: сборка с рабочей командой Apple Development запускается только на Mac,
