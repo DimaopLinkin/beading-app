@@ -52,6 +52,3 @@ app.*.map.json
 # Сборки и локальные параметры (scripts/kanitel.sh)
 /artifacts/
 /config/supabase.json
-
-# SwiftPM-интеграция Flutter создаёт эти каталоги при сборке
-**/xcshareddata/swiftpm/
