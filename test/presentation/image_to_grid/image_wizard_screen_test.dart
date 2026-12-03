@@ -14,6 +14,7 @@ import 'package:beading/domain/image_pattern/picked_book_file.dart';
 import 'package:beading/domain/image_to_grid/generated_pattern.dart';
 import 'package:beading/domain/image_to_grid/generation_preset.dart';
 import 'package:beading/domain/image_to_grid/generation_stats.dart';
+import 'package:beading/domain/image_to_grid/generator_profile.dart';
 import 'package:beading/domain/image_to_grid/image_decoder.dart';
 import 'package:beading/domain/image_to_grid/image_mask_set.dart';
 import 'package:beading/domain/image_to_grid/image_to_grid_request.dart';
@@ -147,6 +148,7 @@ void main() {
               k == 'wizard-catalog-few' =>
         'colors',
       'wizard-preset' ||
+      'wizard-profile' ||
       'wizard-background' ||
       'wizard-outline' ||
       'wizard-use-masks' ||
@@ -675,6 +677,26 @@ void main() {
       expect(x('Средне'), lessThan(x('Детально')));
       expect(x('Детально'), lessThan(x('Как на фото')));
       expect(cubit.state.settings.preset, GenerationPreset.detailed);
+    });
+
+    testWidgets('набор калибровок: строка в «Деталях» открывает экран, число и набор меняют настройки', (tester) async {
+      await toStitch(tester);
+      expect(cubit.state.settings.profile, GeneratorProfile.current);
+      await toolFor(tester, 'wizard-profile');
+      final Finder row = find.byKey(const ValueKey<String>('wizard-profile'));
+      await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('generator-profile')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey<String>('profile-chromaPenalty-plus')));
+      await tester.pumpAndSettle();
+      expect(cubit.state.settings.profile.chromaPenalty, 1.25);
+      expect(cubit.state.settings.profile.id, GeneratorProfile.customId);
+
+      await tester.tap(find.byKey(const ValueKey<String>('profile-november13')));
+      await tester.pumpAndSettle();
+      expect(cubit.state.settings.profile, GeneratorProfile.november13);
     });
 
     testWidgets('размер схемы показан и в клетках, и в сантиметрах', (tester) async {

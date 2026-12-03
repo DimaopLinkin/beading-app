@@ -19,6 +19,7 @@ import 'package:beading/domain/image_to_grid/face_palette_builder.dart';
 import 'package:beading/domain/image_to_grid/face_step.dart';
 import 'package:beading/domain/image_to_grid/frame_planner.dart';
 import 'package:beading/domain/image_to_grid/generation_preset.dart';
+import 'package:beading/domain/image_to_grid/generator_profile.dart';
 import 'package:beading/domain/image_to_grid/image_mask_set.dart';
 import 'package:beading/domain/image_to_grid/image_to_grid_request.dart';
 import 'package:beading/domain/image_to_grid/ordered_dither_step.dart';
@@ -77,6 +78,7 @@ final class ImageToGridSettings extends Equatable {
     this.shadows,
     this.onlyStash = false,
     this.mixedStitches = false,
+    this.profile = GeneratorProfile.current,
   });
 
   static const int defaultColumns = 40;
@@ -157,6 +159,10 @@ final class ImageToGridSettings extends Equatable {
 
   /// Смешанная техника (T72, только вышивка крестом): полукресты другой нитки поверх крестов для плавных переходов.
   final bool mixedStitches;
+
+  /// Набор калибровок генератора: числа выбора ниток, блендов и подъёма теней. Пока набор «Текущий» (по умолчанию),
+  /// в рецепт он не пишется.
+  final GeneratorProfile profile;
 
   Craft get craft => technique.craft;
 
@@ -251,6 +257,7 @@ final class ImageToGridSettings extends Equatable {
     bool clearShadows = false,
     bool? onlyStash,
     bool? mixedStitches,
+    GeneratorProfile? profile,
   }) => ImageToGridSettings(
     technique: technique ?? this.technique,
     beadSize: beadSize ?? this.beadSize,
@@ -278,6 +285,7 @@ final class ImageToGridSettings extends Equatable {
     shadows: clearShadows ? null : (shadows ?? this.shadows)?.clamp(0, 100),
     onlyStash: onlyStash ?? this.onlyStash,
     mixedStitches: mixedStitches ?? this.mixedStitches,
+    profile: profile ?? this.profile,
   );
 
   static int _clampColumns(int columns, Technique technique, Fabric fabric) {
@@ -448,6 +456,7 @@ final class ImageToGridSettings extends Equatable {
               material: material,
               finishes: craft == Craft.crossStitch ? const <String>{} : BeadFinishGroup.finishesOf(finishGroups),
               preferredBrand: usesOtherBrands(brand) ? brand : null,
+              foreignPenaltyDeltaE: profile.foreignPenaltyDeltaE,
             )
           : const PaletteConstraint.free(),
       importance: importance,
@@ -484,6 +493,7 @@ final class ImageToGridSettings extends Equatable {
       // Глубокие тени поднимаются только у вышивки с палитрой из каталога: нитки в тёмных тонах редки (T87).
       liftShadows: craft == Craft.crossStitch && useCatalog,
       shadows: shadows,
+      profile: profile,
     );
   }
 
@@ -513,5 +523,6 @@ final class ImageToGridSettings extends Equatable {
     shadows,
     onlyStash,
     mixedStitches,
+    profile,
   ];
 }

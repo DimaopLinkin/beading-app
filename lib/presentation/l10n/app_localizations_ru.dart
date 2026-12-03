@@ -3209,4 +3209,98 @@ class AppLocalizationsRu extends AppLocalizations {
   String cropRatioSemantics(String ratio) {
     return 'Пропорции $ratio';
   }
+
+  @override
+  String get generatorProfileRow => 'Набор калибровок';
+
+  @override
+  String get generatorProfileRowHint => 'Числа, по которым генератор выбирает нитки и бленды';
+
+  @override
+  String get generatorProfileTitle => 'Калибровка генератора';
+
+  @override
+  String get generatorProfileBack => 'Параметры';
+
+  @override
+  String get generatorProfileSetHeader => 'Набор';
+
+  @override
+  String get generatorProfileCurrent => 'Текущий';
+
+  @override
+  String get generatorProfileNovember13 => '13 ноября';
+
+  @override
+  String get generatorProfileCustom => 'Свой';
+
+  @override
+  String get generatorProfileSetFooter =>
+      'Набор хранится в схеме. Старые схемы считаются как раньше. Любое число ниже меняет набор на «Свой»; вернуть готовый можно выбором выше.';
+
+  @override
+  String get generatorProfileBlendsHeader => 'Бленды';
+
+  @override
+  String get generatorProfileSnapHeader => 'Выбор ниток';
+
+  @override
+  String get generatorProfileChromaHeader => 'Насыщенность';
+
+  @override
+  String get generatorProfileShadowsHeader => 'Тени';
+
+  @override
+  String get generatorProfileSnapCandidates => 'Ниток на центр кластера';
+
+  @override
+  String get generatorProfileSnapSlack => 'Запас, ΔE';
+
+  @override
+  String get generatorProfileForeignPenalty => 'Штраф чужого бренда, ΔE';
+
+  @override
+  String get generatorProfileChromaSlack => 'Порог насыщенности, C*';
+
+  @override
+  String get generatorProfileChromaPenalty => 'Вес надбавки';
+
+  @override
+  String get generatorProfileBlendLegacy => 'Правила «13 ноября»';
+
+  @override
+  String get generatorProfileBlendLegacyPair => 'Расстояние ниток, ΔE76';
+
+  @override
+  String get generatorProfileBlendPairChroma => 'Разница оттенка пары, Δab';
+
+  @override
+  String get generatorProfileBlendPairLightness => 'Разница светлоты пары, ΔL';
+
+  @override
+  String get generatorProfileBlendMax => 'Блендов не больше';
+
+  @override
+  String get generatorProfileAuto => 'Авто';
+
+  @override
+  String get generatorProfileBlendMargin => 'Выигрыш клетки, ΔE';
+
+  @override
+  String get generatorProfileBlendMinCells => 'Клеток в бленде не меньше';
+
+  @override
+  String get generatorProfileBlendMinGain => 'Средний выигрыш не меньше, ΔE';
+
+  @override
+  String get generatorProfileShadowFade => 'Тени до светлоты, L';
+
+  @override
+  String get generatorProfileShadowPenalty => 'Цена подъёма в «Авто»';
+
+  @override
+  String get generatorProfileDecrease => 'Меньше';
+
+  @override
+  String get generatorProfileIncrease => 'Больше';
 }

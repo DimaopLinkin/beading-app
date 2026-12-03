@@ -38,7 +38,7 @@ abstract final class ShadowLift {
   static int percentForGamma(double gamma) => ((1 - gamma) / (1 - minGamma) * 100).round().clamp(0, 100);
 
   /// Светлота [l] после подъёма с показателем [gamma]: `l + (100 (l/100)^γ − l) · w`, `w = ((40 − l)/40)^0,7`.
-  static double liftL(double l, double gamma) {
+  static double liftL(double l, double gamma, {double fadeL = ShadowLift.fadeL}) {
     final double c = l.clamp(0, 100).toDouble();
     if (gamma >= 1 || c >= fadeL) return c;
     final double lifted = 100 * math.pow(c / 100, gamma).toDouble();
@@ -47,15 +47,17 @@ abstract final class ShadowLift {
   }
 
   /// [lab] с поднятой светлотой; a и b те же.
-  static Lab liftLab(Lab lab, double gamma) => Lab(liftL(lab.l, gamma), lab.a, lab.b);
+  static Lab liftLab(Lab lab, double gamma, {double fadeL = ShadowLift.fadeL}) =>
+      Lab(liftL(lab.l, gamma, fadeL: fadeL), lab.a, lab.b);
 
   /// Копия [image] с поднятыми тенями; при `gamma >= 1` — сам [image]. Прозрачность не меняется.
-  static SourceImage liftImage(SourceImage image, double gamma) {
+  static SourceImage liftImage(SourceImage image, double gamma, {double fadeL = ShadowLift.fadeL}) {
     if (gamma >= 1) return image;
     final Uint8List src = image.rgba;
     final Uint8List out = Uint8List.fromList(src);
     // Быстрый отсев: светлее L = 40, то есть Y ≥ ((40 + 16) / 116)³, кривая не трогает — Lab можно не считать.
-    const double yLimit = 0.11251;
+    // Для другого fadeL порог считается по нему: Y = ((fadeL + 16) / 116)³.
+    final double yLimit = fadeL == ShadowLift.fadeL ? 0.11251 : math.pow((fadeL + 16) / 116, 3).toDouble() * 0.9998;
     final List<double> linear = _linearTable;
     final Map<int, int> memo = <int, int>{};
     for (int i = 0; i < src.length; i += 4) {
@@ -67,7 +69,7 @@ abstract final class ShadowLift {
       final int key = (r << 16) | (g << 8) | b;
       int? packed = memo[key];
       if (packed == null) {
-        final Rgb rgb = liftLab(Lab.fromRgb(Rgb(r, g, b)), gamma).toRgb();
+        final Rgb rgb = liftLab(Lab.fromRgb(Rgb(r, g, b)), gamma, fadeL: fadeL).toRgb();
         packed = (rgb.r << 16) | (rgb.g << 8) | rgb.b;
         memo[key] = packed;
       }
@@ -83,7 +85,12 @@ abstract final class ShadowLift {
   /// Фото уменьшается усреднением по блокам до [sampleBudget] образцов. Для каждого кандидата из [autoCandidates]
   /// образцы поднимаются, и считается средняя ΔE2000 до ближайшей нитки; счёт — она плюс [penaltyPerGamma] · (1 − γ).
   /// Побеждает меньший счёт, при равенстве — больший γ (слабее подъём).
-  static double autoGamma(SourceImage image, List<Lab> threads) {
+  static double autoGamma(
+    SourceImage image,
+    List<Lab> threads, {
+    double fadeL = ShadowLift.fadeL,
+    double penaltyPerGamma = ShadowLift.penaltyPerGamma,
+  }) {
     if (threads.isEmpty) return 1;
     final List<Lab> samples = _samples(image);
     if (samples.isEmpty) return 1;
@@ -93,7 +100,7 @@ abstract final class ShadowLift {
     for (final double gamma in autoCandidates) {
       double sum = 0;
       for (final Lab sample in samples) {
-        sum += index.nearestDeltaE(liftLab(sample, gamma));
+        sum += index.nearestDeltaE(liftLab(sample, gamma, fadeL: fadeL));
       }
       final double score = sum / samples.length + penaltyPerGamma * (1 - gamma);
       if (score < bestScore - 1e-9) {
@@ -105,8 +112,19 @@ abstract final class ShadowLift {
   }
 
   /// Сила в процентах для подъёма, подобранного [autoGamma] по ниткам из [entries].
-  static int autoPercent(SourceImage image, List<PaletteEntry> entries) =>
-      percentForGamma(autoGamma(image, <Lab>[for (final PaletteEntry e in entries) Lab.fromRgb(e.rgb)]));
+  static int autoPercent(
+    SourceImage image,
+    List<PaletteEntry> entries, {
+    double fadeL = ShadowLift.fadeL,
+    double penaltyPerGamma = ShadowLift.penaltyPerGamma,
+  }) => percentForGamma(
+    autoGamma(
+      image,
+      <Lab>[for (final PaletteEntry e in entries) Lab.fromRgb(e.rgb)],
+      fadeL: fadeL,
+      penaltyPerGamma: penaltyPerGamma,
+    ),
+  );
 
   /// Образцы Lab: среднее по блокам (в sRGB, взвешенное непрозрачностью); почти прозрачные блоки пропускаются.
   static List<Lab> _samples(SourceImage image) {

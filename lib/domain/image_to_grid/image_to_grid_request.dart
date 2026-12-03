@@ -7,6 +7,7 @@ import 'package:beading/domain/image_to_grid/background_stage.dart';
 import 'package:beading/domain/image_to_grid/cell_labeler.dart';
 import 'package:beading/domain/image_to_grid/face_guide.dart';
 import 'package:beading/domain/image_to_grid/frame_planner.dart';
+import 'package:beading/domain/image_to_grid/generator_profile.dart';
 import 'package:beading/domain/image_to_grid/image_prefilter.dart';
 import 'package:beading/domain/image_to_grid/label_smoother.dart';
 import 'package:beading/domain/image_to_grid/palette_builder.dart';
@@ -49,6 +50,7 @@ final class ImageToGridRequest {
     this.shadows,
     this.frame,
     this.fullSize,
+    this.profile = GeneratorProfile.current,
   }) {
     if (columns < 1 || columns > Grid.maxSide) throw ArgumentError.value(columns, 'columns', 'от 1 до ${Grid.maxSide}');
     if (rows < 1 || rows > Grid.maxSide) throw ArgumentError.value(rows, 'rows', 'от 1 до ${Grid.maxSide}');
@@ -161,6 +163,7 @@ final class ImageToGridRequest {
     shadows: shadows,
     frame: frame,
     fullSize: fullSize,
+    profile: profile,
   );
 
   /// Тот же запрос с другим ограничением палитры.
@@ -195,6 +198,7 @@ final class ImageToGridRequest {
     shadows: shadows,
     frame: frame,
     fullSize: fullSize,
+    profile: profile,
   );
 
   /// Маска объекта (T55): значение на пиксель картинки, ряды сверху вниз; `0` — фон, остальное — объект. `null` — маски
@@ -272,6 +276,7 @@ final class ImageToGridRequest {
     shadows: shadows,
     frame: frame,
     fullSize: fullSize,
+    profile: profile,
   );
 
   bool get usesBackgroundStage => subjectMask != null && (background != BackgroundMode.keep || outline);
@@ -293,4 +298,7 @@ final class ImageToGridRequest {
 
   /// Шаги после привязки к палитре, по порядку.
   final List<PatternStep> steps;
+
+  /// Набор калибровок генератора: числа выбора ниток, блендов и подъёма теней.
+  final GeneratorProfile profile;
 }
