@@ -14,6 +14,7 @@ import 'package:beading/domain/image_pattern/file_store.dart';
 import 'package:beading/domain/image_to_grid/background_stage.dart';
 import 'package:beading/domain/image_to_grid/generation_preset.dart';
 import 'package:beading/domain/image_to_grid/generation_stamp.dart';
+import 'package:beading/domain/image_to_grid/generator_profile.dart';
 import 'package:beading/domain/image_to_grid/image_to_grid_settings.dart';
 import 'package:beading/domain/image_to_grid/importance_brush.dart';
 import 'package:beading/domain/projects/craft.dart';
@@ -135,6 +136,8 @@ abstract final class ImageRecipeCodec {
         'shadows': s.shadows,
         'stash': s.onlyStash,
         'mixed': s.mixedStitches,
+        // Набор «Текущий» не пишется: хэш параметров старых рецептов не меняется.
+        if (!s.profile.isCurrent) 'profile': s.profile.toJson(),
         if (recipe.flossBrand.isNotEmpty) 'flossBrand': recipe.flossBrand,
       },
     };
@@ -182,6 +185,7 @@ abstract final class ImageRecipeCodec {
         clearShadows: s['shadows'] == null,
         onlyStash: (s['stash'] as bool?) ?? false,
         mixedStitches: (s['mixed'] as bool?) ?? false,
+        profile: GeneratorProfile.fromJson(s['profile']),
       );
       return ImageRecipe(
         source: source,

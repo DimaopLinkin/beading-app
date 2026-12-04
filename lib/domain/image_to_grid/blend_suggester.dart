@@ -47,6 +47,9 @@ final class BlendSuggestion extends Equatable {
 /// Предложение держится, если в нём не меньше [minCells] клеток и средний выигрыш не меньше [minGain] ΔE2000. Каждая
 /// клетка достаётся одному предложению (сначала самому выгодному); всего не больше [maxSuggestions], а если он не
 /// задан, то `max(4, число цветов палитры ~/ 4)`: на большой палитре пробелов больше.
+///
+/// [legacyPairDeltaE] — правило «13 ноября» (набор калибровки `GeneratorProfile.november13`): пара годится, если
+/// нитки не дальше этого числа друг от друга по ΔE76; правило по оттенку и светлоте тогда не действует.
 List<BlendSuggestion> suggestBlends(
   GeneratedPattern pattern,
   List<Rgb?> cellColors, {
@@ -54,6 +57,7 @@ List<BlendSuggestion> suggestBlends(
   int minCells = 6,
   double maxPairChroma = 30,
   double maxPairLightness = 40,
+  double? legacyPairDeltaE,
   double margin = 1.5,
   double minGain = 2,
 }) {
@@ -65,10 +69,15 @@ List<BlendSuggestion> suggestBlends(
   for (int i = 0; i < count; i++) {
     for (int j = i + 1; j < count; j++) {
       final double d = _distance(palette[i], palette[j]);
-      final double chroma = math.sqrt(
-        math.pow(palette[i].a - palette[j].a, 2) + math.pow(palette[i].b - palette[j].b, 2),
-      );
-      if (d < 3 || chroma > maxPairChroma || (palette[i].l - palette[j].l).abs() > maxPairLightness) continue;
+      if (d < 3) continue;
+      if (legacyPairDeltaE != null) {
+        if (d > legacyPairDeltaE) continue;
+      } else {
+        final double chroma = math.sqrt(
+          math.pow(palette[i].a - palette[j].a, 2) + math.pow(palette[i].b - palette[j].b, 2),
+        );
+        if (chroma > maxPairChroma || (palette[i].l - palette[j].l).abs() > maxPairLightness) continue;
+      }
       final Rgb mix = Rgb.average(<Rgb>[pattern.palette[i].rgb, pattern.palette[j].rgb]);
       pairs.add((i, j, mix, Lab.fromRgb(mix)));
     }

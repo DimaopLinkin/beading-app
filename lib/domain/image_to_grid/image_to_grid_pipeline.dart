@@ -16,6 +16,7 @@ import 'package:beading/domain/image_to_grid/face_guide.dart';
 import 'package:beading/domain/image_to_grid/frame_planner.dart';
 import 'package:beading/domain/image_to_grid/generated_pattern.dart';
 import 'package:beading/domain/image_to_grid/generation_stats.dart';
+import 'package:beading/domain/image_to_grid/generator_profile.dart';
 import 'package:beading/domain/image_to_grid/image_prefilter.dart';
 import 'package:beading/domain/image_to_grid/image_to_grid_request.dart';
 import 'package:beading/domain/image_to_grid/label_smoother.dart';
@@ -114,7 +115,7 @@ final class ImageToGridPipeline {
     // пробелов между оттенками, ради которых она есть (T74), там нет.
     final ColorAssigner chosenAssigner = request.constraint.candidates == null
         ? const ColorAssigner(chromaPenalty: 0)
-        : assigner;
+        : _assignerFor(request.profile);
     final Uint16List values = chosenAssigner.assign(
       cells: cells.colors,
       columns: cells.columns,
@@ -389,8 +390,27 @@ final class ImageToGridPipeline {
   }
 
   /// Бленды двух ниток (T57): только если запрос просил и это не черновик (его не сохраняют); по цветам клеток после ресэмплинга.
-  List<BlendSuggestion> _blends(ImageToGridRequest request, GeneratedPattern pattern, SampledCells cells) =>
-      request.suggestBlends && !request.draft ? suggestBlends(pattern, cells.colors) : const <BlendSuggestion>[];
+  List<BlendSuggestion> _blends(ImageToGridRequest request, GeneratedPattern pattern, SampledCells cells) {
+    if (!request.suggestBlends || request.draft) return const <BlendSuggestion>[];
+    final GeneratorProfile p = request.profile;
+    return suggestBlends(
+      pattern,
+      cells.colors,
+      maxSuggestions: p.blendMaxSuggestions,
+      minCells: p.blendMinCells,
+      maxPairChroma: p.blendMaxPairChroma,
+      maxPairLightness: p.blendMaxPairLightness,
+      legacyPairDeltaE: p.blendLegacyPairDeltaE,
+      margin: p.blendMargin,
+      minGain: p.blendMinGain,
+    );
+  }
+
+  /// Назначение цветов с числами набора [profile]; `assigner` конструктора, пока числа набора «Текущий».
+  ColorAssigner _assignerFor(GeneratorProfile profile) =>
+      profile.chromaPenalty == assigner.chromaPenalty && profile.chromaSlack == assigner.chromaSlack
+      ? assigner
+      : ColorAssigner(chromaPenalty: profile.chromaPenalty, chromaSlack: profile.chromaSlack);
 
   /// Смешанная техника (T72): полукресты поверх крестов, только если запрос просил и это не черновик. Идёт после
   /// бленов на итоговой палитре; фон по маске объекта и клетки обводки не трогает.
@@ -567,7 +587,7 @@ final class ImageToGridPipeline {
 
     // Ограничение: каждому центру — ближайшая ещё не занятая допустимая позиция (T74). Раньше соседние центры плавного
     // перехода (лоб, щека, небо) схлопывались в одну нитку, и вместо градиента оставались два пятна с резкой границей;
-    // теперь занятая нитка уступает следующей по близости, если та не дальше [_snapSlackDeltaE] от лучшей.
+    // теперь занятая нитка уступает следующей по близости, если та не дальше [GeneratorProfile.snapSlackDeltaE] от лучшей.
     // Крупные кластеры выбирают первыми: их лучшая нитка важнее.
     // Чужие бренды (T86) входят в расстояние со штрафом: основная нитка выигрывает, пока чужая не ближе заметно.
     final NearestColorMatcher<PaletteEntry> matcher = request.constraint.matcher()!;
@@ -577,9 +597,12 @@ final class ImageToGridPipeline {
       final Set<PaletteEntry> taken = <PaletteEntry>{};
       final List<PaletteEntry?> pick = List<PaletteEntry?>.filled(centers.length, null);
       for (final int c in bySize) {
-        final List<ColorMatch<PaletteEntry>> near = matcher.nearest(centers[c].toRgb(), count: _snapCandidates);
+        final List<ColorMatch<PaletteEntry>> near = matcher.nearest(
+          centers[c].toRgb(),
+          count: request.profile.snapCandidates,
+        );
         for (final ColorMatch<PaletteEntry> match in near) {
-          if (match.deltaE > near.first.deltaE + _snapSlackDeltaE) break;
+          if (match.deltaE > near.first.deltaE + request.profile.snapSlackDeltaE) break;
           if (taken.add(match.item)) {
             pick[c] = match.item;
             break;
@@ -595,12 +618,6 @@ final class ImageToGridPipeline {
     );
     return chosen;
   }
-
-  /// Сколько ближайших ниток смотрит центр кластера, если лучшая уже занята.
-  static const int _snapCandidates = 6;
-
-  /// Насколько (ΔE2000) запасная нитка может быть дальше лучшей: дальше — это уже чужой цвет, центр пропускается.
-  static const double _snapSlackDeltaE = 6;
 
   /// Убирает цвета, которых нет в сетке, и упорядочивает палитру: чаще встречающиеся первыми.
   GeneratedPattern _compact(Uint16List values, List<PaletteEntry> palette, SampledCells cells) =>
@@ -717,14 +734,32 @@ final class ShadowStageMemo {
   ShadowedSource resolve(ImageToGridRequest request) {
     final List<PaletteEntry>? threads = request.constraint.candidates;
     if (!request.liftShadows || threads == null) return (request: request, percent: null);
-    final List<Object?> key = <Object?>[request.image, request.constraint, request.shadows];
+    final List<Object?> key = <Object?>[
+      request.image,
+      request.constraint,
+      request.shadows,
+      request.profile.shadowFadeL,
+      request.profile.shadowPenaltyPerGamma,
+    ];
     final ShadowedSource? kept = _value;
     if (kept != null && _sameKey(_key, key)) {
       // Тот же запрос на той же картинке, но с другими остальными параметрами: подставляем сохранённую картинку.
       return (request: _with(request, kept.request.image), percent: kept.percent);
     }
-    final int percent = request.shadows?.clamp(0, 100) ?? ShadowLift.autoPercent(request.image, threads);
-    final SourceImage lifted = ShadowLift.liftImage(request.image, ShadowLift.gammaForPercent(percent));
+    final GeneratorProfile profile = request.profile;
+    final int percent =
+        request.shadows?.clamp(0, 100) ??
+        ShadowLift.autoPercent(
+          request.image,
+          threads,
+          fadeL: profile.shadowFadeL,
+          penaltyPerGamma: profile.shadowPenaltyPerGamma,
+        );
+    final SourceImage lifted = ShadowLift.liftImage(
+      request.image,
+      ShadowLift.gammaForPercent(percent),
+      fadeL: profile.shadowFadeL,
+    );
     final ShadowedSource value = (request: _with(request, lifted), percent: percent);
     _key = key;
     _value = value;

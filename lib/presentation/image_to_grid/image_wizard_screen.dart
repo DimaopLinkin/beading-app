@@ -25,6 +25,7 @@ import 'package:beading/presentation/grid_pattern/grid_view_options.dart';
 import 'package:beading/presentation/image_to_grid/floss_shopping_sheet.dart';
 import 'package:beading/presentation/image_to_grid/frame_overlay.dart';
 import 'package:beading/presentation/image_to_grid/full_preview_screen.dart';
+import 'package:beading/presentation/image_to_grid/generator_profile_screen.dart';
 import 'package:beading/presentation/image_to_grid/image_wizard_cubit.dart';
 import 'package:beading/presentation/image_to_grid/image_wizard_state.dart';
 import 'package:beading/presentation/image_to_grid/importance_brush_mode.dart';
@@ -788,6 +789,26 @@ class _EditState extends State<_Edit> {
     final double gap = tokens.spacing.m;
     final TextStyle caption = TextStyle(fontSize: 13, color: CupertinoColors.secondaryLabel.resolveFrom(context));
     return <Widget>[
+      CupertinoButton(
+        key: const ValueKey<String>('wizard-profile'),
+        padding: EdgeInsets.zero,
+        onPressed: () => unawaited(showGeneratorProfileScreen(context)),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(l10n.generatorProfileRow, style: TextStyle(color: CupertinoColors.label.resolveFrom(context))),
+                  Text(l10n.generatorProfileRowHint, style: caption),
+                ],
+              ),
+            ),
+            Text(generatorProfileName(l10n, settings.profile), style: caption),
+            const Icon(CupertinoIcons.chevron_forward, size: 16),
+          ],
+        ),
+      ),
       if (!state.brush.isEmpty) ...<Widget>[
         SizedBox(height: tokens.spacing.xs),
         Text(

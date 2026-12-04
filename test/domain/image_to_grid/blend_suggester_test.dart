@@ -142,6 +142,30 @@ void main() {
     expect(byDefault.length, lessThanOrEqualTo(10));
     expect(suggestBlends(pattern, photo, maxSuggestions: 1), hasLength(1));
   });
+
+  test('правило «13 ноября»: пара по ΔE76 между нитками, оттенок и светлота не учитываются', () {
+    final GeneratedPattern pattern = _pattern(
+      const <Rgb>[red, yellow],
+      <int>[for (int i = 0; i < 40; i++) i < 20 ? 1 : 2],
+      10,
+    );
+    final List<Rgb?> photo = <Rgb?>[for (int i = 0; i < 40; i++) i < 12 ? red : (i < 28 ? orange : yellow)];
+    final double apart = math.sqrt(
+      math.pow(Lab.fromRgb(red).l - Lab.fromRgb(yellow).l, 2) +
+          math.pow(Lab.fromRgb(red).a - Lab.fromRgb(yellow).a, 2) +
+          math.pow(Lab.fromRgb(red).b - Lab.fromRgb(yellow).b, 2),
+    );
+    // Дальше порога — пары нет, хотя правило по оттенку и светлоте пропустило бы её.
+    expect(
+      suggestBlends(pattern, photo, legacyPairDeltaE: apart - 1, maxPairChroma: 200, maxPairLightness: 200),
+      isEmpty,
+    );
+    // В пределах порога — предложение есть, хотя оттенок и светлота жёстко ограничены.
+    expect(
+      suggestBlends(pattern, photo, legacyPairDeltaE: apart + 1, maxPairChroma: 1, maxPairLightness: 1),
+      hasLength(1),
+    );
+  });
 }
 
 /// Прежняя реализация (перебор всех пар для каждой клетки): эталон для проверки быстрого поиска.

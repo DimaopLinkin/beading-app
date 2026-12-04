@@ -26,6 +26,7 @@ import 'package:beading/domain/image_to_grid/frame_planner.dart';
 import 'package:beading/domain/image_to_grid/generated_pattern.dart';
 import 'package:beading/domain/image_to_grid/generation_preset.dart';
 import 'package:beading/domain/image_to_grid/generation_stamp.dart';
+import 'package:beading/domain/image_to_grid/generator_profile.dart';
 import 'package:beading/domain/image_to_grid/image_decoder.dart';
 import 'package:beading/domain/image_to_grid/image_mask_set.dart';
 import 'package:beading/domain/image_to_grid/image_masks.dart';
@@ -633,6 +634,9 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
   /// Сила подъёма глубоких теней фото, 0..100 %; `null` — «Авто» (T87). Действует у вышивки с палитрой из каталога.
   void setShadows(int? value) =>
       _change(value == null ? state.settings.copyWith(clearShadows: true) : state.settings.copyWith(shadows: value));
+
+  /// Набор калибровок генератора (числа выбора ниток, блендов и подъёма теней).
+  void setProfile(GeneratorProfile value) => _change(state.settings.copyWith(profile: value));
 
   /// Смешанная техника: полукресты поверх крестов (T72).
   void setMixedStitches({required bool value}) => _change(state.settings.copyWith(mixedStitches: value));
