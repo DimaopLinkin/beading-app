@@ -6,7 +6,7 @@ import 'package:beading/domain/palette/nearest_color_matcher.dart';
 import 'package:beading/domain/palette/rgb.dart';
 import 'package:equatable/equatable.dart';
 
-/// Почему клетка получила не самую близкую по ΔE2000 нитку каталога (T111).
+/// Почему клетка получила не самую близкую по ΔE2000 нитку каталога (T112).
 enum ThreadVerdict {
   /// Выбрана самая близкая нитка каталога.
   nearest,
@@ -67,7 +67,7 @@ final class ThreadCheck extends Equatable {
   List<Object?> get props => <Object?>[source, chosen, chosenDeltaE, top, verdict];
 }
 
-/// Наглядная проверка выбора нитки: цвет клетки на фото против всего каталога (T111). Только считает, схему не меняет.
+/// Наглядная проверка выбора нитки: цвет клетки на фото против всего каталога (T112). Только считает, схему не меняет.
 abstract final class ThreadChecker {
   /// Допуск «то же самое расстояние», ΔE2000.
   static const double _same = 0.05;

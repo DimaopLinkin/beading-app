@@ -5406,6 +5406,192 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Пропорции {ratio}'**
   String cropRatioSemantics(String ratio);
+
+  /// Строка в панели «Детали» мастера: открывает экран выбора набора калибровок генератора
+  ///
+  /// In ru, this message translates to:
+  /// **'Набор калибровок'**
+  String get generatorProfileRow;
+
+  /// Пояснение к строке набора калибровок
+  ///
+  /// In ru, this message translates to:
+  /// **'Числа, по которым генератор выбирает нитки и бленды'**
+  String get generatorProfileRowHint;
+
+  /// Заголовок экрана калибровки
+  ///
+  /// In ru, this message translates to:
+  /// **'Калибровка генератора'**
+  String get generatorProfileTitle;
+
+  /// Кнопка возврата с экрана калибровки
+  ///
+  /// In ru, this message translates to:
+  /// **'Параметры'**
+  String get generatorProfileBack;
+
+  /// Заголовок списка готовых наборов
+  ///
+  /// In ru, this message translates to:
+  /// **'Набор'**
+  String get generatorProfileSetHeader;
+
+  /// Название набора калибровок: как считает приложение сейчас
+  ///
+  /// In ru, this message translates to:
+  /// **'Текущий'**
+  String get generatorProfileCurrent;
+
+  /// Название набора калибровок: бленды как 13 ноября
+  ///
+  /// In ru, this message translates to:
+  /// **'13 ноября'**
+  String get generatorProfileNovember13;
+
+  /// Название набора калибровок с числами, изменёнными руками
+  ///
+  /// In ru, this message translates to:
+  /// **'Свой'**
+  String get generatorProfileCustom;
+
+  /// Пояснение под списком наборов
+  ///
+  /// In ru, this message translates to:
+  /// **'Набор хранится в схеме. Старые схемы считаются как раньше. Любое число ниже меняет набор на «Свой»; вернуть готовый можно выбором выше.'**
+  String get generatorProfileSetFooter;
+
+  /// Заголовок группы чисел блендов
+  ///
+  /// In ru, this message translates to:
+  /// **'Бленды'**
+  String get generatorProfileBlendsHeader;
+
+  /// Заголовок группы чисел выбора ниток
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбор ниток'**
+  String get generatorProfileSnapHeader;
+
+  /// Заголовок группы чисел надбавки за потерю насыщенности
+  ///
+  /// In ru, this message translates to:
+  /// **'Насыщенность'**
+  String get generatorProfileChromaHeader;
+
+  /// Заголовок группы чисел подъёма теней
+  ///
+  /// In ru, this message translates to:
+  /// **'Тени'**
+  String get generatorProfileShadowsHeader;
+
+  /// Число ближайших ниток, которые смотрит центр кластера, если лучшая занята
+  ///
+  /// In ru, this message translates to:
+  /// **'Ниток на центр кластера'**
+  String get generatorProfileSnapCandidates;
+
+  /// На сколько запасная нитка может быть дальше лучшей
+  ///
+  /// In ru, this message translates to:
+  /// **'Запас, ΔE'**
+  String get generatorProfileSnapSlack;
+
+  /// Штраф нитки не основного бренда при выборе палитры
+  ///
+  /// In ru, this message translates to:
+  /// **'Штраф чужого бренда, ΔE'**
+  String get generatorProfileForeignPenalty;
+
+  /// Потеря насыщенности, с которой нитка получает надбавку
+  ///
+  /// In ru, this message translates to:
+  /// **'Порог насыщенности, C*'**
+  String get generatorProfileChromaSlack;
+
+  /// Вес надбавки за потерю насыщенности
+  ///
+  /// In ru, this message translates to:
+  /// **'Вес надбавки'**
+  String get generatorProfileChromaPenalty;
+
+  /// Переключатель: бленд-пары по расстоянию ниток ΔE76, а не по оттенку и светлоте
+  ///
+  /// In ru, this message translates to:
+  /// **'Правила «13 ноября»'**
+  String get generatorProfileBlendLegacy;
+
+  /// Не дальше этого числа друг от друга должны быть нитки пары
+  ///
+  /// In ru, this message translates to:
+  /// **'Расстояние ниток, ΔE76'**
+  String get generatorProfileBlendLegacyPair;
+
+  /// Не больше этого числа между нитками пары на плоскости цвета
+  ///
+  /// In ru, this message translates to:
+  /// **'Разница оттенка пары, Δab'**
+  String get generatorProfileBlendPairChroma;
+
+  /// Не больше этого числа между нитками пары по светлоте
+  ///
+  /// In ru, this message translates to:
+  /// **'Разница светлоты пары, ΔL'**
+  String get generatorProfileBlendPairLightness;
+
+  /// Сколько предложений блендов самое большее; 0 — по размеру палитры
+  ///
+  /// In ru, this message translates to:
+  /// **'Блендов не больше'**
+  String get generatorProfileBlendMax;
+
+  /// Значение «по размеру палитры» у числа блендов
+  ///
+  /// In ru, this message translates to:
+  /// **'Авто'**
+  String get generatorProfileAuto;
+
+  /// На сколько бленд должен быть ближе к клетке, чем лучшая нитка
+  ///
+  /// In ru, this message translates to:
+  /// **'Выигрыш клетки, ΔE'**
+  String get generatorProfileBlendMargin;
+
+  /// Минимум клеток в предложении бленда
+  ///
+  /// In ru, this message translates to:
+  /// **'Клеток в бленде не меньше'**
+  String get generatorProfileBlendMinCells;
+
+  /// Минимальный средний выигрыш предложения бленда
+  ///
+  /// In ru, this message translates to:
+  /// **'Средний выигрыш не меньше, ΔE'**
+  String get generatorProfileBlendMinGain;
+
+  /// Светлота, выше которой подъём теней ничего не меняет
+  ///
+  /// In ru, this message translates to:
+  /// **'Тени до светлоты, L'**
+  String get generatorProfileShadowFade;
+
+  /// Цена силы подъёма в автоподборе теней
+  ///
+  /// In ru, this message translates to:
+  /// **'Цена подъёма в «Авто»'**
+  String get generatorProfileShadowPenalty;
+
+  /// Подпись кнопки уменьшения числа калибровки
+  ///
+  /// In ru, this message translates to:
+  /// **'Меньше'**
+  String get generatorProfileDecrease;
+
+  /// Подпись кнопки увеличения числа калибровки
+  ///
+  /// In ru, this message translates to:
+  /// **'Больше'**
+  String get generatorProfileIncrease;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

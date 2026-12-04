@@ -27,6 +27,7 @@ import 'package:beading/domain/image_to_grid/frame_planner.dart';
 import 'package:beading/domain/image_to_grid/generated_pattern.dart';
 import 'package:beading/domain/image_to_grid/generation_preset.dart';
 import 'package:beading/domain/image_to_grid/generation_stamp.dart';
+import 'package:beading/domain/image_to_grid/generator_profile.dart';
 import 'package:beading/domain/image_to_grid/image_decoder.dart';
 import 'package:beading/domain/image_to_grid/image_mask_set.dart';
 import 'package:beading/domain/image_to_grid/image_masks.dart';
@@ -638,6 +639,9 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
   void setShadows(int? value) =>
       _change(value == null ? state.settings.copyWith(clearShadows: true) : state.settings.copyWith(shadows: value));
 
+  /// Набор калибровок генератора (числа выбора ниток, блендов и подъёма теней).
+  void setProfile(GeneratorProfile value) => _change(state.settings.copyWith(profile: value));
+
   /// Смешанная техника: полукресты поверх крестов (T72).
   void setMixedStitches({required bool value}) => _change(state.settings.copyWith(mixedStitches: value));
 
@@ -1067,7 +1071,7 @@ class ImageWizardCubit extends Cubit<ImageWizardState> {
     if (palette != null) unawaited(_computeHint());
   }
 
-  /// Проверка нитки клетки [position] показанной схемы (T111): цвет фото, выбранная нитка и ближайшие нитки каталога.
+  /// Проверка нитки клетки [position] показанной схемы (T112): цвет фото, выбранная нитка и ближайшие нитки каталога.
   /// `null`, пока схема считается (черновик растянут и клетки не совпадают), без каталога и на пустой клетке.
   ThreadCheck? checkCell(CellPosition position) {
     final SourceImage? image = _image;

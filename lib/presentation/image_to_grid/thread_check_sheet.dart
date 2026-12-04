@@ -6,7 +6,7 @@ import 'package:beading/presentation/theme/tokens.dart';
 import 'package:beading/presentation/widgets/color_swatch.dart';
 import 'package:flutter/cupertino.dart';
 
-/// Лист «Проверка нитки» (T111): цвет клетки на фото, выбранная нитка, ближайшие нитки каталога с ΔE и вердикт.
+/// Лист «Проверка нитки» (T112): цвет клетки на фото, выбранная нитка, ближайшие нитки каталога с ΔE и вердикт.
 /// [check] `null` — для клетки проверять нечего.
 Future<void> showThreadCheckSheet(BuildContext context, ThreadCheck? check) => showCupertinoSheet<void>(
   context: context,

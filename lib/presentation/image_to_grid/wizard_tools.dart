@@ -53,6 +53,7 @@ enum WizardTool {
       from.preset != to.preset ||
           from.background != to.background ||
           from.outline != to.outline ||
+          from.profile != to.profile ||
           from.useMasks != to.useMasks ||
           brushChanged,
     total => false,
