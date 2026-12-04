@@ -7,6 +7,7 @@ import 'package:beading/domain/catalog/catalog_material.dart';
 import 'package:beading/domain/image_to_grid/background_stage.dart';
 import 'package:beading/domain/image_to_grid/generated_pattern.dart';
 import 'package:beading/domain/image_to_grid/generation_preset.dart';
+import 'package:beading/domain/image_to_grid/generator_profile.dart';
 import 'package:beading/domain/image_to_grid/generator_version.dart';
 import 'package:beading/domain/image_to_grid/image_to_grid_pipeline.dart';
 import 'package:beading/domain/image_to_grid/image_to_grid_settings.dart';
@@ -108,9 +109,15 @@ void main() {
   const ImageToGridPipeline pipeline = ImageToGridPipeline();
   final SourceImage scene = _scene();
 
+  // Отпечатки сняты на наборе «Текущий»: с T114 у новых настроек по умолчанию «13 ноября», набор — это параметр.
   final Map<String, ImageToGridSettings> variants = <String, ImageToGridSettings>{
     'beads': const ImageToGridSettings(maxColors: 12),
-    'stitch': const ImageToGridSettings(technique: Technique.crossStitch, columns: 60, maxColors: 20),
+    'stitch': const ImageToGridSettings(
+      technique: Technique.crossStitch,
+      columns: 60,
+      maxColors: 20,
+      profile: GeneratorProfile.current,
+    ),
     'stitch-simple': ImageToGridSettings(
       technique: Technique.crossStitch,
       columns: 60,
@@ -119,6 +126,7 @@ void main() {
       outline: true,
       backstitch: true,
       background: BackgroundMode.values.last,
+      profile: GeneratorProfile.current,
     ),
     'stitch-dither': const ImageToGridSettings(
       technique: Technique.crossStitch,
@@ -126,11 +134,13 @@ void main() {
       maxColors: 16,
       dither: true,
       mixedStitches: true,
+      profile: GeneratorProfile.current,
     ),
     'stitch-shadows': const ImageToGridSettings(
       technique: Technique.crossStitch,
       columns: 60,
       shadows: 80,
+      profile: GeneratorProfile.current,
     ),
   };
 
