@@ -27,14 +27,29 @@ void main() {
   group('нарезка и число страниц', () {
     final PrintLayout a4 = PrintLayout(PrintPaper.a4);
 
-    test('страницы по строкам, края короче, клетки не теряются', () {
+    test('страницы по строкам, клетки не теряются, число страниц минимальное', () {
       final int tc = a4.tileColumns;
       final int tr = a4.tileRows;
       final List<PrintTile> tiles = a4.tiles(columns: tc * 2 + 15, rows: tr + 20);
       expect(tiles, hasLength(6));
-      expect(tiles.first, PrintTile(column: 0, row: 0, columns: tc, rows: tr));
-      expect(tiles.last, PrintTile(column: tc * 2, row: tr, columns: 15, rows: 20));
+      expect(tiles.first.column, 0);
+      expect(tiles.first.row, 0);
       expect(tiles.fold<int>(0, (n, t) => n + t.columns * t.rows), (tc * 2 + 15) * (tr + 20));
+      expect(tiles.every((t) => t.columns <= tc && t.rows <= tr), isTrue);
+    });
+
+    test('страницы заполнены поровну: нет полоски в 10 рядов', () {
+      final int tr = a4.tileRows;
+      final List<PrintTile> tiles = a4.tiles(columns: 10, rows: tr + 10);
+      expect(tiles, hasLength(2));
+      expect(tiles.last.rows, greaterThan(10));
+      expect((tiles.first.rows - tiles.last.rows).abs(), lessThanOrEqualTo(10));
+    });
+
+    test('границы страниц кратны десяти, кроме конца схемы', () {
+      expect(PrintLayout.balancedSplit(205, 170), <int>[110, 95]);
+      expect(PrintLayout.balancedSplit(170, 170), <int>[170]);
+      expect(PrintLayout.balancedSplit(171, 170), <int>[90, 81]);
     });
 
     test('пустая схема не даёт страниц', () {

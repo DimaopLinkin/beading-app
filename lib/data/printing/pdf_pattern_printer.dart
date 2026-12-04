@@ -111,6 +111,7 @@ class PdfPatternPrinter implements PatternPrinter {
     _drawBackstitch(canvas, layout, pattern, layers, tile);
     _drawPartials(canvas, layout, pattern, layers, tile);
     _drawAxes(canvas, layout, tile);
+    _drawCenter(canvas, layout, pattern, tile);
     _paragraph(
       canvas,
       '${pageLabel(title, page, pages, tile)} · $scaleNote',
@@ -402,6 +403,73 @@ class PdfPatternPrinter implements PatternPrinter {
       );
     }
   }
+
+  /// Центр схемы: жирный голубой крест на линиях сетки и голубые стрелки на полосах с номерами (как в печатных схемах).
+  void _drawCenter(ui.Canvas canvas, PrintLayout layout, GridPattern pattern, PrintTile tile) {
+    final double cell = layout.cellPx.toDouble();
+    final double cx = pattern.grid.width / 2;
+    final double cy = pattern.grid.height / 2;
+    final double left = layout.gridLeftPx.toDouble();
+    final double top = layout.gridTopPx.toDouble();
+    final double gridW = tile.columns * cell;
+    final double gridH = tile.rows * cell;
+    final bool inCols = cx >= tile.column && cx <= tile.columnEnd;
+    final bool inRows = cy >= tile.row && cy <= tile.rowEnd;
+    final double x = left + (cx - tile.column) * cell;
+    final double y = top + (cy - tile.row) * cell;
+    final ui.Paint blue = ui.Paint()
+      ..color = _centerBlue
+      ..strokeWidth = 9 * layout.pixelsPerMm / 10
+      ..strokeCap = ui.StrokeCap.butt;
+    final ui.Paint fill = ui.Paint()..color = _centerBlue;
+    final double arm = 2 * cell;
+    if (inCols && inRows) {
+      canvas.save();
+      canvas.clipRect(ui.Rect.fromLTWH(left, top, gridW, gridH));
+      canvas.drawLine(ui.Offset(x - arm, y), ui.Offset(x + arm, y), blue);
+      canvas.drawLine(ui.Offset(x, y - arm), ui.Offset(x, y + arm), blue);
+      canvas.restore();
+    }
+    final double t = layout.axisPx * 0.45;
+    if (inCols) {
+      canvas.drawPath(
+        ui.Path()
+          ..moveTo(x - t / 2, top - t - 4)
+          ..lineTo(x + t / 2, top - t - 4)
+          ..lineTo(x, top - 4)
+          ..close(),
+        fill,
+      );
+      canvas.drawPath(
+        ui.Path()
+          ..moveTo(x - t / 2, top + gridH + t + 4)
+          ..lineTo(x + t / 2, top + gridH + t + 4)
+          ..lineTo(x, top + gridH + 4)
+          ..close(),
+        fill,
+      );
+    }
+    if (inRows) {
+      canvas.drawPath(
+        ui.Path()
+          ..moveTo(left - t - 4, y - t / 2)
+          ..lineTo(left - t - 4, y + t / 2)
+          ..lineTo(left - 4, y)
+          ..close(),
+        fill,
+      );
+      canvas.drawPath(
+        ui.Path()
+          ..moveTo(left + gridW + t + 4, y - t / 2)
+          ..lineTo(left + gridW + t + 4, y + t / 2)
+          ..lineTo(left + gridW + 4, y)
+          ..close(),
+        fill,
+      );
+    }
+  }
+
+  static const ui.Color _centerBlue = ui.Color(0xFF1E88E5);
 
   void _drawAxes(ui.Canvas canvas, PrintLayout layout, PrintTile tile) {
     final int cell = layout.cellPx;
