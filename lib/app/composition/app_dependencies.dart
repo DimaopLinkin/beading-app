@@ -32,7 +32,12 @@ final class AppDependencies {
         weaving.contentCleaner,
         steps.contentCleaner,
       ],
-      cloners: () => <ProjectContentCloner>[book.contentCloner, grid.contentCloner, steps.contentCloner],
+      cloners: () => <ProjectContentCloner>[
+        book.contentCloner,
+        grid.contentCloner,
+        imageToGrid.contentCloner,
+        steps.contentCloner,
+      ],
     );
     steps = StepsModule(core: core, projects: projects, catalog: catalog);
     grid = GridModule(core: core, projects: projects, catalog: catalog);
