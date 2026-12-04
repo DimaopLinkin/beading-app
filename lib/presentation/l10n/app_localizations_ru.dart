@@ -1549,6 +1549,53 @@ class AppLocalizationsRu extends AppLocalizations {
   String get imageWizardFullPreviewHint => 'Щипком меняйте масштаб, пальцем двигайте схему';
 
   @override
+  String get threadCheckTitle => 'Проверка нитки';
+
+  @override
+  String get threadCheckHint => 'Нажмите на клетку, чтобы увидеть, какие нитки ближе всего к цвету фото';
+
+  @override
+  String get threadCheckSource => 'Цвет на фото';
+
+  @override
+  String get threadCheckChosen => 'В схеме';
+
+  @override
+  String get threadCheckNearestTitle => 'Ближайшие нитки каталога';
+
+  @override
+  String threadCheckDelta(String value) {
+    return 'ΔE $value';
+  }
+
+  @override
+  String get threadCheckBadgeChosen => 'в схеме клетка';
+
+  @override
+  String get threadCheckBadgeInPalette => 'есть в палитре';
+
+  @override
+  String get threadCheckBadgeMissing => 'нет в палитре';
+
+  @override
+  String get threadCheckVerdictNearest => 'Выбрана самая близкая нитка каталога.';
+
+  @override
+  String get threadCheckVerdictBrand =>
+      'Ближе нитка другого бренда, но основной бренд в приоритете: чужая нитка берётся, только если ближе заметно (ΔE от 3).';
+
+  @override
+  String get threadCheckVerdictMissing =>
+      'Ближайшей нитки нет в палитре схемы: цветов ограничено, она не набрала клеток или её уже заняли соседние оттенки. Можно добавить цветов.';
+
+  @override
+  String get threadCheckVerdictPalette =>
+      'В палитре схемы есть нитка ближе, но клетка взяла другую: при раскладке учитываются пиксели клетки, соседи и очистка одиночных клеток.';
+
+  @override
+  String get threadCheckNone => 'Для этой клетки проверить нечего: она пустая, на поле или палитра не из каталога.';
+
+  @override
   String get imageWizardFullPreviewTitle => 'Предпросмотр';
 
   @override

@@ -2773,6 +2773,90 @@ abstract class AppLocalizations {
   /// **'Щипком меняйте масштаб, пальцем двигайте схему'**
   String get imageWizardFullPreviewHint;
 
+  /// No description provided for @threadCheckTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверка нитки'**
+  String get threadCheckTitle;
+
+  /// Подсказка в предпросмотре
+  ///
+  /// In ru, this message translates to:
+  /// **'Нажмите на клетку, чтобы увидеть, какие нитки ближе всего к цвету фото'**
+  String get threadCheckHint;
+
+  /// Подпись образца цвета клетки на фото
+  ///
+  /// In ru, this message translates to:
+  /// **'Цвет на фото'**
+  String get threadCheckSource;
+
+  /// Подпись образца выбранной нитки
+  ///
+  /// In ru, this message translates to:
+  /// **'В схеме'**
+  String get threadCheckChosen;
+
+  /// Заголовок списка ближайших ниток
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближайшие нитки каталога'**
+  String get threadCheckNearestTitle;
+
+  /// Расстояние до цвета фото; {value} — число с одним знаком
+  ///
+  /// In ru, this message translates to:
+  /// **'ΔE {value}'**
+  String threadCheckDelta(String value);
+
+  /// Метка выбранной нитки
+  ///
+  /// In ru, this message translates to:
+  /// **'в схеме клетка'**
+  String get threadCheckBadgeChosen;
+
+  /// Метка нитки, которая есть в палитре схемы
+  ///
+  /// In ru, this message translates to:
+  /// **'есть в палитре'**
+  String get threadCheckBadgeInPalette;
+
+  /// Метка нитки, которой нет в палитре схемы
+  ///
+  /// In ru, this message translates to:
+  /// **'нет в палитре'**
+  String get threadCheckBadgeMissing;
+
+  /// Вердикт проверки
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрана самая близкая нитка каталога.'**
+  String get threadCheckVerdictNearest;
+
+  /// Вердикт проверки: приоритет бренда
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближе нитка другого бренда, но основной бренд в приоритете: чужая нитка берётся, только если ближе заметно (ΔE от 3).'**
+  String get threadCheckVerdictBrand;
+
+  /// Вердикт проверки: нитки нет в палитре
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближайшей нитки нет в палитре схемы: цветов ограничено, она не набрала клеток или её уже заняли соседние оттенки. Можно добавить цветов.'**
+  String get threadCheckVerdictMissing;
+
+  /// Вердикт проверки: палитра ближе
+  ///
+  /// In ru, this message translates to:
+  /// **'В палитре схемы есть нитка ближе, но клетка взяла другую: при раскладке учитываются пиксели клетки, соседи и очистка одиночных клеток.'**
+  String get threadCheckVerdictPalette;
+
+  /// Сообщение, если проверка клетки невозможна
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этой клетки проверить нечего: она пустая, на поле или палитра не из каталога.'**
+  String get threadCheckNone;
+
   /// Заголовок полноэкранного предпросмотра схемы
   ///
   /// In ru, this message translates to:
