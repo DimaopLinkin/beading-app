@@ -55,20 +55,37 @@ final class PrintLayout {
   int get tileRows => ((pageHeightPx - 2 * gridTopPx - footerPx) ~/ cellPx) ~/ majorStep * majorStep;
 
   /// Страницы по строкам сверху вниз, слева направо.
+  ///
+  /// Число страниц минимальное, а клетки делятся между ними поровну (границы по десяткам), чтобы не было листа с
+  /// узкой полоской в десять рядов.
   List<PrintTile> tiles({required int columns, required int rows}) {
     if (columns <= 0 || rows <= 0) return const <PrintTile>[];
-    final int tc = tileColumns;
-    final int tr = tileRows;
-    return <PrintTile>[
-      for (int row = 0; row < rows; row += tr)
-        for (int column = 0; column < columns; column += tc)
-          PrintTile(
-            column: column,
-            row: row,
-            columns: column + tc > columns ? columns - column : tc,
-            rows: row + tr > rows ? rows - row : tr,
-          ),
-    ];
+    final List<int> cols = balancedSplit(columns, tileColumns);
+    final List<int> rws = balancedSplit(rows, tileRows);
+    final List<PrintTile> result = <PrintTile>[];
+    int row = 0;
+    for (final int r in rws) {
+      int column = 0;
+      for (final int c in cols) {
+        result.add(PrintTile(column: column, row: row, columns: c, rows: r));
+        column += c;
+      }
+      row += r;
+    }
+    return result;
+  }
+
+  /// Делит [total] клеток на минимальное число частей не больше [maxPerPart]; части почти равны, а границы кратны
+  /// [majorStep] (короче может быть только последняя часть).
+  static List<int> balancedSplit(int total, int maxPerPart) {
+    if (total <= 0) return const <int>[];
+    final int parts = (total + maxPerPart - 1) ~/ maxPerPart;
+    final int units = (total + majorStep - 1) ~/ majorStep;
+    final int base = units ~/ parts;
+    final int extra = units % parts;
+    final List<int> sizes = <int>[for (int i = 0; i < parts; i++) (base + (i < extra ? 1 : 0)) * majorStep];
+    sizes[parts - 1] -= units * majorStep - total;
+    return sizes;
   }
 
   /// Страниц всего: листы схемы и листы легенды на [colors] цветов.
