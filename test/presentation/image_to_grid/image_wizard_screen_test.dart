@@ -681,7 +681,7 @@ void main() {
 
     testWidgets('набор калибровок: строка в «Деталях» открывает экран, число и набор меняют настройки', (tester) async {
       await toStitch(tester);
-      expect(cubit.state.settings.profile, GeneratorProfile.current);
+      expect(cubit.state.settings.profile, GeneratorProfile.november13);
       await toolFor(tester, 'wizard-profile');
       final Finder row = find.byKey(const ValueKey<String>('wizard-profile'));
       await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
@@ -694,9 +694,9 @@ void main() {
       expect(cubit.state.settings.profile.chromaPenalty, 1.25);
       expect(cubit.state.settings.profile.id, GeneratorProfile.customId);
 
-      await tester.tap(find.byKey(const ValueKey<String>('profile-november13')));
+      await tester.tap(find.byKey(const ValueKey<String>('profile-current')));
       await tester.pumpAndSettle();
-      expect(cubit.state.settings.profile, GeneratorProfile.november13);
+      expect(cubit.state.settings.profile, GeneratorProfile.current);
     });
 
     testWidgets('размер схемы показан и в клетках, и в сантиметрах', (tester) async {

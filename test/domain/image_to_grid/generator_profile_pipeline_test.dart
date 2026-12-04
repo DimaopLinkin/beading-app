@@ -67,11 +67,13 @@ void main() {
   });
 
   test('настройки несут набор в запрос; штраф чужого бренда берётся из набора', () {
-    const ImageToGridSettings s = ImageToGridSettings(profile: GeneratorProfile.november13);
+    const ImageToGridSettings s = ImageToGridSettings();
     expect(s.profile, GeneratorProfile.november13);
     expect(s.copyWith().profile, GeneratorProfile.november13);
     expect(s.copyWith(profile: GeneratorProfile.current).profile, GeneratorProfile.current);
-    expect(s == const ImageToGridSettings(), isFalse);
+    expect(s == const ImageToGridSettings(), isTrue);
+    expect(const ImageToGridSettings().profile, GeneratorProfile.november13);
+    expect(const ImageToGridSettings(profile: GeneratorProfile.current) == s, isFalse);
   });
 
   group('рецепт', () {
