@@ -26,14 +26,14 @@ import '../../support/fake_catalog_repository.dart';
 ///
 /// Картинка синтетическая, без случайных чисел; хэшируются индексы сетки, цвета палитры и число контуров, а не
 /// метрики с плавающей запятой.
-const int _expectedVersion = 2;
+const int _expectedVersion = 3;
 
 const Map<String, String> _expected = <String, String>{
   'beads': 'fe66a8871bb60509',
-  'stitch': 'c4e8ca11a7e5ef7c',
-  'stitch-simple': '9e367fcc95848fc3',
-  'stitch-dither': '8cfd15b7829ddea6',
-  'stitch-shadows': '6ae2b2330171c3c8',
+  'stitch': '0b4a97a8f2bfe9ca',
+  'stitch-simple': '42389cedec684f99',
+  'stitch-dither': '6893806e2a4d4c9b',
+  'stitch-shadows': 'b7ad15df54bc6b02',
 };
 
 SourceImage _scene() {
