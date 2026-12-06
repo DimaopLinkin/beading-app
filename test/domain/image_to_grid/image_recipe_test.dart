@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:beading/core/result.dart';
 import 'package:beading/domain/catalog/bead_finish_group.dart';
 import 'package:beading/domain/catalog/bead_series.dart';
 import 'package:beading/domain/grid/fabric.dart';
@@ -15,6 +16,7 @@ import 'package:beading/domain/palette/rgb.dart';
 import 'package:beading/domain/projects/craft.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/biser_device.dart';
 import '../../support/fake_image_pattern.dart';
 
 void main() {
@@ -130,6 +132,17 @@ void main() {
     expect(await store.load('p'), recipe);
     await store.delete('p');
     expect(await store.load('p'), isNull);
+  });
+
+  test('дублирование копирует рецепт с фото в новый проект; без рецепта копировать нечего', () async {
+    final ImageRecipeStore store = ImageRecipeStore(FakeFileStore());
+    final ImageRecipeContentCloner cloner = ImageRecipeContentCloner(store);
+    await store.save('a', recipe);
+    expect(await cloner.clone(source: sampleProject('a'), targetId: 'b'), isA<Success<void>>());
+    expect(await store.load('b'), recipe);
+    expect(await store.load('a'), recipe);
+    expect(await cloner.clone(source: sampleProject('x'), targetId: 'y'), isA<Success<void>>());
+    expect(await store.load('y'), isNull);
   });
 
   test('высота и подгонка (T88a) пишутся и читаются', () {

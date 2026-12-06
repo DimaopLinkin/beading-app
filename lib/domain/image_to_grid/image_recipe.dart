@@ -20,6 +20,7 @@ import 'package:beading/domain/image_to_grid/importance_brush.dart';
 import 'package:beading/domain/projects/craft.dart';
 import 'package:beading/domain/projects/project.dart';
 import 'package:beading/domain/projects/project_content_cleaner.dart';
+import 'package:beading/domain/projects/project_content_cloner.dart';
 import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 
@@ -233,7 +234,7 @@ abstract interface class ImageRecipeIndex {
 /// Рецепты схем: фото файлом `recipes/<id проекта>.src`, параметры строкой в [ImageRecipeIndex].
 /// До T96 параметры лежали файлом `recipes/<id проекта>.json` и не синхронизировались; такие рецепты
 /// переносятся в базу при чтении и в [adoptLegacy]. Без индекса (тесты) параметры по-прежнему пишутся файлом.
-/// В копию проекта рецепт не попадает: это только удобство правки.
+/// В копию проекта рецепт попадает вместе с фото ([ImageRecipeContentCloner]), чтобы копию можно было править в мастере.
 class ImageRecipeStore {
   const ImageRecipeStore(FileStore files, {ImageRecipeIndex? index}) : _files = files, _index = index;
 
@@ -341,4 +342,21 @@ class ImageRecipeContentCleaner implements ProjectContentCleaner {
 
   @override
   Future<Result<void>> remove(Project project) => _recipes.delete(project.id);
+}
+
+/// Копирует рецепт (фото и параметры) в новый проект при дублировании, чтобы копию можно было открыть в мастере.
+/// У проекта без рецепта (схема не из мастера) копировать нечего.
+class ImageRecipeContentCloner implements ProjectContentCloner {
+  const ImageRecipeContentCloner(ImageRecipeStore recipes) : _recipes = recipes;
+
+  final ImageRecipeStore _recipes;
+
+  @override
+  bool supports(ContentKind kind) => kind == ContentKind.grid;
+
+  @override
+  Future<Result<void>> clone({required Project source, required String targetId}) async {
+    final ImageRecipe? recipe = await _recipes.load(source.id);
+    return recipe == null ? const Success<void>(null) : _recipes.save(targetId, recipe);
+  }
 }

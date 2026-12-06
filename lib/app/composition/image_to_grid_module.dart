@@ -54,6 +54,7 @@ final class ImageToGridModule {
   );
 
   late final ImageRecipeContentCleaner contentCleaner = ImageRecipeContentCleaner(recipes);
+  late final ImageRecipeContentCloner contentCloner = ImageRecipeContentCloner(recipes);
 
   /// Раннер изолята, выбор файла, декодер и маска живут, пока открыт мастер: раннер закрывает сам кубит.
   ImageWizardCubit imageWizardCubit() => ImageWizardCubit(
