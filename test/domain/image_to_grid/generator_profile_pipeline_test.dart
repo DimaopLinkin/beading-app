@@ -67,11 +67,15 @@ void main() {
   });
 
   test('настройки несут набор в запрос; штраф чужого бренда берётся из набора', () {
-    const ImageToGridSettings s = ImageToGridSettings(profile: GeneratorProfile.november13);
+    const ImageToGridSettings s = ImageToGridSettings();
     expect(s.profile, GeneratorProfile.november13);
     expect(s.copyWith().profile, GeneratorProfile.november13);
     expect(s.copyWith(profile: GeneratorProfile.current).profile, GeneratorProfile.current);
-    expect(s == const ImageToGridSettings(), isFalse);
+    expect(s == const ImageToGridSettings(profile: GeneratorProfile.current), isFalse);
+  });
+
+  test('у новой схемы по умолчанию набор «13 ноября» (T114)', () {
+    expect(const ImageToGridSettings().profile, GeneratorProfile.november13);
   });
 
   group('рецепт', () {
@@ -91,6 +95,13 @@ void main() {
         final ImageRecipe r = recipe(p);
         expect(ImageRecipeCodec.decode(ImageRecipeCodec.encode(r), r.source)!.settings.profile, p);
       }
+    });
+
+    test('рецепт без записи набора читается как «Текущий», хотя у новых схем по умолчанию «13 ноября»', () {
+      final ImageRecipe r = recipe(GeneratorProfile.current);
+      final Map<String, Object?> json = jsonDecode(ImageRecipeCodec.encode(r)) as Map<String, Object?>;
+      expect((json['settings']! as Map<String, Object?>).containsKey('profile'), isFalse);
+      expect(ImageRecipeCodec.decode(jsonEncode(json), r.source)!.settings.profile, GeneratorProfile.current);
     });
 
     test('«Текущий» в рецепт не пишется: запись и хэш параметров старых рецептов не меняются', () {

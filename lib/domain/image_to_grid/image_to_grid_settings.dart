@@ -78,7 +78,7 @@ final class ImageToGridSettings extends Equatable {
     this.shadows,
     this.onlyStash = false,
     this.mixedStitches = false,
-    this.profile = GeneratorProfile.current,
+    this.profile = GeneratorProfile.november13,
   });
 
   static const int defaultColumns = 40;
@@ -160,8 +160,8 @@ final class ImageToGridSettings extends Equatable {
   /// Смешанная техника (T72, только вышивка крестом): полукресты другой нитки поверх крестов для плавных переходов.
   final bool mixedStitches;
 
-  /// Набор калибровок генератора: числа выбора ниток, блендов и подъёма теней. Пока набор «Текущий» (по умолчанию),
-  /// в рецепт он не пишется.
+  /// Набор калибровок генератора: числа выбора ниток, блендов и подъёма теней. У новой схемы по умолчанию «13 ноября»
+  /// (выбор Дмитрия, T114); набор «Текущий» в рецепт не пишется, и рецепт без записи читается как «Текущий».
   final GeneratorProfile profile;
 
   Craft get craft => technique.craft;
